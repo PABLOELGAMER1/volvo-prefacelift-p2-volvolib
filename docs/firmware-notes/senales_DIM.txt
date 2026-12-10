@@ -1,0 +1,64 @@
+SENALES QUE LEE EL DIM P2 (firmware Volvo_29f010.BIN). Bits numerados 0 (LSB) a 7 (MSB).
+ID          byte  bits         descriptor / codigo que la usa
+0x000FFFFE  0-7   trama entera       33f3  4bfe
+0x00203DF8  1     bits 0-5           33c7  8527
+0x00203DF8  2     bits 0-2           33b1  c8c8
+0x00203DF8  2     bits 5-11          318b  7909
+0x00203DF8  3     bits 6-12          339b  8f43
+0x00203DF8  4     bits 2-5           332d  9e1b
+0x00203DF8  4     bits 5-10          33d2  84bc
+0x00203DF8  5     bits 0-7           3461  655d
+0x00203DF8  6     bits 7-14          33bc  8496
+0x00203DF8  6-7   11 bits (byte 6-7) 3154  b625
+0x00300008  0-7   trama entera       3338  9e44
+0x00403FFC  0     bits 0-2           32e0  8f99
+0x00403FFC  1     bits 5-10          3385  bdfd
+0x00403FFC  2     bits 6-12          3246  8fd0
+0x00403FFC  3     bits 0-5           3267  c7c9
+0x00403FFC  4     bits 5-11          32eb  8f86
+0x00403FFC  5     bits 0-5           31f9  b722
+0x00403FFC  6     bits 4-9           344b  8727
+0x00403FFC  6-7   11 bits (byte 6-7) 3440  8739
+0x0050000A  3     bit 0              337a  b7cf
+0x00603FFC  0-7   trama entera       32ca  9114
+0x00701008  0     bits 2-4           341f  c703
+0x00701008  1     bits 0-3           33e8  b5b3
+0x00701008  1     bits 4-9           33dd  c923
+0x00701008  1     bits 7-14          3359  b760
+0x00701008  2     bits 0-3           32b4  726a
+0x00701008  2     bits 4-8           330c  b69a
+0x00701008  2     bits 6-13          32bf  725e
+0x00701008  3     bits 0-2           32a9  72bf
+0x00701008  3     bits 4-8           336f  c945
+0x00701008  3     bits 5-11          342a  c6b8
+0x00701008  4     bits 0-2           32f6  b703
+0x00701008  4     bits 4-8           3301  c739
+0x00701008  6     bits 1-2           3364  7243
+0x00701008  6     bits 3-6           346c  7253
+0x00701008  6     bits 6-13          3196  b7b0
+0x00701008  7     bits 0-7           325c  b606
+0x0120200A  7     bits 0-7           33a6  b7f6
+0x01301008  0     bits 0-2           3180  b741
+0x01301008  1     bits 0-7           3230  8bf7
+0x01301008  2     bits 1-3           323b  8be5
+0x01301008  2     bits 6-12          32d5  bd77
+0x01301008  3     bits 1-2           31a1  b5c8
+0x01301008  3     bits 3-6           31ac  b5e7
+0x01301008  3     bits 5-10          31b7  c67e
+0x01301008  3     bits 7-14          3435  be45
+0x01301008  4     bits 3-7           3322  6b53
+0x01301008  4     bits 5-10          321a  bf2c
+0x01301008  4     bits 7-14          3175  c974
+0x01301008  4-5   10 bits (byte 4-5) 3317  6b66
+0x01301008  6     bits 6-12          31c2  b6e4
+0x01301008  6-7   13 bits (byte 6-7) 3251  8aac
+0x01400048  0     bits 0-2           3409  b87f
+0x01400048  0     bits 3-6           3390  b9d9
+0x01400048  1     bits 0-7           320f  a27f
+0x01400048  2     bits 5-11          315f  c861
+0x01400048  2-3   12 bits (byte 2-3) 3414  b8a3
+0x01400048  4     bits 4-8           31ee  b906
+0x01400048  4     bits 5-11          3272  b921
+0x01400048  4-5   11 bits (byte 4-5) 33fe  6ff9
+0x01400048  6     bits 6-13          3225  b8eb
+0x01400048  6-7   10 bits (byte 6-7) 31cd  b867

@@ -1,0 +1,179 @@
+=====================================================================================
+ DIM VOLVO S80 P2 (1999, conector verde) - DESCUBRIMIENTOS SACADOS DEL FIRMWARE
+ Firmware: Volvo_29f010.BIN (flash AM29F010, 128 KB). Actualizado 08-12-2026
+=====================================================================================
+
+MONTAJE QUE FUNCIONA
+  Arduino Uno + Seeed CAN-BUS Shield v1.2 (CS D10, 16 MHz), rele en D7 (HIGH = encendido)
+  DIM: pin 1 = +12 V (por el rele), pin 14 = masa,
+       pin 8 = CAN-H, pin 9 = CAN-L  (los pines 2/3 NO hablan: es otro par)
+  LS-CAN 125 kbps, IDs de 29 bits (extendidos)
+  Sketch con todo: dim_test_rele/dim_texto/dim_texto.ino
+
+-------------------------------------------------------------------------------------
+1. KEEPALIVE (el DIM se mantiene encendido en modo NORMAL, sin A1 ni modo test)
+-------------------------------------------------------------------------------------
+  ID 0x00613FFC   datos 01 00 00 00 00 00 00 03   cada 100 ms
+  (se puede alternar con 01 00 00 00 00 00 FF FC, como la CEM real)
+  - Byte 0 = codigo de servicio de la CEM (1..21). Codigo 01 = comprobacion de configuracion.
+  - Bytes 6-7 = ID de configuracion del DIM = 0x0003 (o su complemento FF FC).
+  - Si no llega un 01 correcto, un contador llega a 100 -> fallo DIM-E003 -> se apaga a ~5 s.
+  - Dos 01 con ID incorrecto -> se apaga en ~0,3 s (lo que veiamos con "byte0 = 01").
+  - Bytes 1-5: el DIM los copia a RAM; no se sabe que son, se mandan a 00.
+  Rutina en el firmware: 0x90F0 (jump table en 0x1432).
+
+-------------------------------------------------------------------------------------
+2. CPU Y FIRMWARE
+-------------------------------------------------------------------------------------
+  - CPU Motorola ZC443002CPU = familia 68HC08 con controlador msCAN (registros en 0x0500).
+  - El .BIN de 128 KB solo usa las direcciones con A0 = A2; quitando el relleno FF queda
+    la imagen de 64 KB que ve la CPU: Volvo_29f010_compactado_64k.bin
+  - Arranque en 0xF01B. Pila CAN tipo Volcano: tabla de tramas en 0x38C7 (26 bytes/trama),
+    descriptores de senal en 0x3100-0x3480, flags de actualizacion en 0x14A2.
+  - Textos de avisos en ingles (este firmware) y tabla de condiciones en 0x12B8.
+
+-------------------------------------------------------------------------------------
+3. MENSAJES QUE ESCUCHA EL DIM (12) Y QUE MANDA (3)
+-------------------------------------------------------------------------------------
+  RECIBE:
+   0x000FFFFE  diagnostico (VIDA)
+   0x00203DF8  ABS: velocidad + palabra de estado de frenos/ABS/STC (familia 0x217FFC)
+   0x00300008  TEXTO en la pantalla (transporte A7/21/22/23/65)
+   0x00403FFC  estado CEM: posicion de llave (byte 0 bits 0-2) (familia 0x00400008)
+   0x0050000A  1 senal (byte 3 bit 0)
+   0x00603FFC  servicio de la CEM (keepalive / configuracion) (familia 0x613FFC)
+   0x00701008  estado/escenas: brillo, alarma, intermitentes, marcha (familia 0x0079B2EA)
+   0x00C0000A  ventana del display (familia 0x00C0200E)
+   0x00F03008  ?
+   0x0120200A  AIRBAG (SRS)
+   0x01301008  CEM/luces: bombillas, freno
+   0x01400048  ? (testigo que se apaga con byte 2 bits 5-6 = 3)
+  MANDA:
+   0x00800009  respuesta de diagnostico
+   0x01000022  latido (cada 65 ms)
+   0x01500242  estado
+
+-------------------------------------------------------------------------------------
+4. REGLAS PARA QUE EL DIM ACEPTE UNA TRAMA (las dos son obligatorias)
+-------------------------------------------------------------------------------------
+  a) CONTADOR: el byte 0 tiene que cambiar en cada trama (bits 7-6 = 00,40,80,C0...).
+     Si el byte 0 se repite, el DIM descarta la trama como duplicada (rutina 0xD217).
+  b) BITS DE ACTUALIZACION: cada senal tiene un bit en la trama que dice "este dato es
+     nuevo". Si esta a 0, el DIM ignora la senal (rutina 0xD1A3). Si no llega dato nuevo
+     en ~200 ciclos con el contacto puesto -> salta el aviso de fallo de ese modulo.
+     Son los bits a 0 de la mascara de cada trama:
+       0x00203DF8: b1 bit6; b2 bits3,7; b3 bit7; b4 bits0,4; b6 bit3
+       0x00403FFC: b0 bit3; b1 bit6; b2 bit7; b3 bit6; b5 bit6; b6 bit3
+       0x0050000A: b3 bit1
+       0x00701008: b0 bits1,3; b1 bit6; b2 bit5; b3 bits3,7; b4 bits3,5,7; b6 bits0,2,4,5
+       0x00C0000A: b2 bit0
+       0x00F03008: b2 bit4
+       0x0120200A: b5 bit2
+       0x01301008: b0 bit3; b2 bits0,4,5,7; b3 bits0,2,4,6; b4 bits2,6; b6 bits5,7
+       0x01400048: b2 bits4,7; b4 bits3,7; b6 bits2,3
+  Ojo: el bit de actualizacion de una senal tipo "evento" (alarma) NO debe ir a 1 siempre.
+
+-------------------------------------------------------------------------------------
+5. TRAMAS "TODO BIEN" PROBADAS EN EL BANCO (con contador en bits 7-6 del byte 0)
+-------------------------------------------------------------------------------------
+  0x0120200A  00 00 00 00 00 04 00 00   airbag OK (quita "SRS-AIRBAG SERVICE URGENT")
+  0x01301008  08 00 B1 55 C4 00 A0 00   quita "AVERIA FRENOS PARE URG." y testigo de freno
+  0x00203DF8  00 40 8B 80 11 00 08 00   quita testigo ABS (byte 2 bits 0-2 = 3)
+  0x01400048  00 00 F0 00 88 00 0C 00   quita el tercer testigo (byte 2 bits 5-6 = 3)
+  Con las cuatro: sin avisos y sin testigos ABS / traccion / freno de mano.
+
+-------------------------------------------------------------------------------------
+6. SENALES IDENTIFICADAS
+-------------------------------------------------------------------------------------
+  AIRBAG 0x0120200A byte 7: bits 0-4 = codigo (1 o 2 -> "SRS SERVICE URGENT"),
+         bit 7 = testigo/aviso, bit 5 = otra condicion. Actualizacion: byte 5 bit 2.
+  ABS 0x00203DF8 bytes 6-7 (11 bits) = palabra de estado:
+         bit 0 BRAKE FAILURE SERVICE URGENT, bit 6 ABS SERVICE REQUIRED,
+         bit 7 / bit 8 STC SERVICE REQUIRED... (0 = sin fallo)
+       0x00203DF8 byte 2 bits 0-2 = testigo ABS: 0/1 encendido, 3 apagado, 4 parpadeo.
+  FRENO 0x01301008 byte 4 bit 7: 0 = testigo freno encendido, 1 = apagado.
+       Si la trama no llega -> "BRAKE FAILURE STOP SAFELY ASAP".
+  0x01400048 byte 2 bits 5-6 = testigo: 0 encendido, 1 parpadeo, 3 apagado.
+  LLAVE 0x00403FFC byte 0 bits 0-2: 4 = Pos0, 5 = PosI, 6 = PosII, 7 = arranque
+       (solo se acepta si byte 4 bits 5-7 = 1 o 3).
+  ESTADO 0x00701008: byte 5 = BRILLO (00..FF), byte 6 bit 5 = actualizacion del brillo,
+       byte 6 bit 6 = estado de alarma (0 -> "ALARM SYSTEM SERVICE REQUIRED",
+       1 -> "ALARM TRIGGERED CHECK CAR"); su bit de actualizacion es byte 0 bit 3
+       -> para no tener avisos de alarma, byte 0 bit 3 a 0.
+  BOMBILLAS: varios bits de 0x01301008 a 1 = "BULB FAILURE" (intermitentes, posicion...).
+  TESTIGOS: rutina de salida en 0x4557 (estado 0 apagado, 1 encendido, 2 parpadeo).
+
+-------------------------------------------------------------------------------------
+7. TEXTO EN PANTALLA (en pruebas)
+-------------------------------------------------------------------------------------
+  Ventana: 0x00C0200E  C0 00 00 00 00 00 00 05  y  C0 00 00 00 00 00 00 00
+  Texto:   0x00300008  A7 00 +6 letras / 21 +7 / 22 +7 / 23 +7 / 65 +5   (2 lineas x 16)
+  (en 2001 el texto iba por 0x00400008; en 1999 por 0x00300008, rutina 0x9E19)
+  El firmware mira 0x00203DF8 byte 4 bit 2 antes de admitir texto.
+
+-------------------------------------------------------------------------------------
+8. OTROS
+-------------------------------------------------------------------------------------
+  - Despertar: 0x00400008 [9E 02 AE AA E0 0B 43 35] una vez tras encender.
+  - Diagnostico: B9 03..08 leen la EEPROM del DIM (0x48..0x53); B9 03 cambia en cada coche.
+  - Pines cableados: 5 = nivel de liquido de frenos, 6 = freno de mano (+12 V = testigo apagado).
+  - Avisos del firmware y su condicion: tabla en 0x12B8 (un puntero por mensaje, en el
+    mismo orden que los textos). La condicion devuelve 0 = mostrar el aviso.
+
+-------------------------------------------------------------------------------------
+9. MAS TESTIGOS (0x00701008)
+-------------------------------------------------------------------------------------
+  byte 0 bits 2-4 = 1 -> testigo intermitentes de remolque "<|>"
+  byte 3 bit 4    = 1 -> testigo ANTINIEBLAS
+  byte 2 bit 4    = 1 -> testigo de ACEITE (bit de actualizacion byte 2 bit 5)
+  byte 3 bits 5-6 = intermitentes (0 nada, 1/2 un lado, 3 emergencia), parpadeo ~450 ms
+  Llave: 0x00403FFC 0D 40 80 40 60 40 08 00 = Pos I (0E = Pos II)
+  Hora: va en 0x01400048 (con todo a 0 marca 0:00)
+  Texto: funciona (0x00203DF8 byte 4 bit 2 = 1 + ventana 0x00C0000A 00 00 01 00 00 00 00 05)
+  Crucero: no hay testigo ni texto de crucero en este firmware de 1999.
+  0x01301008 byte 3 bit 1 = 1 -> testigo de BATERIA (rojo) (actualizacion byte 3 bit 2)
+  CRUISE: 0x217FFC byte 2 bit 6 (0x40) = 1 -> "CRUISE" en la pantalla pequena de la derecha (encontrado con el fuzzer)
+  0x00701008: un bit enciende el testigo azul de LARGAS (bit por confirmar)
+  0x00701008 byte 4 bit 4 = 1 -> testigo azul de LARGAS (byte 4 A8 -> B8)
+  0x00701008 byte 1 bit 4 = 1 -> triangulo naranja PARPADEANDO (byte 1 40 -> 50)
+  GASOLINA 0x00C0000A (es la trama del DEPOSITO, no de la "ventana"):
+     byte 3 = 0F (validez: bits 0-1 = 3 y bits 2-3 = 3)
+     byte 5 + byte 7 = las dos camaras del deposito, se suman: 160 (50+50) = lleno, ~10 = vacio
+     bit de actualizacion: byte 2 bit 0. La aguja va muy amortiguada (lenta; con 'r' coge el valor de golpe).
+     Suma < 26 un rato -> testigo rojo de RESERVA.
+     Ejemplo deposito lleno: 00 00 01 0F 00 50 00 50
+
+MENSAJES ORIGINALES DEL DIM (10-12-2026, sin probar en banco)
+Tabla de 78 funciones de condicion en 0x12B8 (una por mensaje de 0x200C); devuelven 0 = mostrar.
+  0x00403FFC b5 bits0-5 (+bit6 act.): 1 puerta conductor, 2 pasajero, 4 trasera izq, 8 trasera dcha, 16 maletero
+  0x00701008 b7 (act. b6 bit0): 1 conducir despacio, 2 motor serv., 4 emisiones, 8 motor prox. serv.,
+             16 sist. motor serv., 32 parar y volver a arrancar, 64 tapon combustible, 128 sist. motor urgente
+  0x00701008 b1 bits0-3: transmision 1 urgente, 2 serv. necesario, 3 prox. serv., 4 temp aceite alta, 5 cambiar aceite
+  0x00701008 b4 bits0-2: 4 arranque impedido, 2 inmovilizador, 1 sin inmovilizador
+  0x01301008 b0 bits0-2: bombillas 1 intermit. izq, 2 dcho, 3 cruce, 4/5 posicion, 6 antiniebla tras., 7 freno
+  0x01301008 b3 bit3 = bateria baja (con bit1 = 1: sistema electrico servicio)
+  0x01301008 b6 bit6 = comprobar refrigerante
+  0x00203DF8 b7 bit0 fallo frenos; bit6 ABS servicio; bit7 + b6 bit0 STC servicio; b6 bit1 derrape; b6 bit2 STC off
+  0x0120200A b7 & 0x1F = 1/2: SRS-airbag servicio urgente
+
+ORDENADOR DE A BORDO Y CONSUMO (10-12-2026)
+  0x00203DF8 byte1 = rueda del mando (encoder, rutina 0x8527): bits1-5 posicion 0-31 (da la vuelta),
+    bit0 sentido (1 sube, 0 baja), bit6 actualizacion. Avanza tantas pantallas como cambie la posicion.
+    (con 0x42 fijo y luego 0x40 daba la vuelta entera: salto de 31 posiciones)
+  0x00203DF8 byte6 bit7 = boton reset (pulsacion corta); byte4 bit5 mantenido ~100 ciclos = pulsacion larga
+  0x01400048 byte1 = contador de combustible de 8 bits que solo avanza (rutina 0xA27F), act. byte6 bit3.
+    Cuentas por litro: dependen de la configuracion (sin calibrar).
+  Factor del odometro: palabra de configuracion 0x0A54 (EEPROM) /100 -> 0x01C0, %100 -> 0x01C4 (rutina 0x9691).
+  Maquina de estados del ordenador de a bordo: tabla 0x1178 [estado 0x029B x16 + evento x2].
+    Eventos (rutina 0x8451): 0/1 rueda, 2 RESET corto (B141 en todos), 4 RESET largo (A0AB est.2,
+    A04E est.4, 99FF est.6-11, 9B6E/9C24/9CAE est.12-14), 6/7 periodicos.
+    RESET largo: byte4 bit5 de 0x00203DF8 mantenido hasta que el contador 0x0C1C llega a 100 llamadas.
+  CORRECCION botones: RESET = 0x00203DF8 byte4 bit5 (corto 3-99 comprobaciones = evento 3; >=100 = evento 4,
+    pone a cero la media en pantalla, salvo config 0x0A58 = 1). byte6 bit7 = READ (evento 2).
+  Medias: funcionan con los contadores, pero arrastran el historico del coche (10.9 -> 10.8 en 2 min).
+  GUARDADO de medias/parciales: al pasar la llave (0x00403FFC byte0 bits0-2) de 6/7 a <6, cuenta atras
+    0x032A (55 ciclos, rutina 0x1BE3) y luego graba 56 bytes desde RAM 0x0267 (0x8D8E/0x8E13).
+    Cortando la corriente con la llave puesta se pierden. La libreria deja 8 s con llave quitada.
+  Calibracion odometro medida: 500 cuentas/km (velocidad media 201 a 200 km/h).
+  Cuenta atras de guardado: 0x032A baja 1 cada ~2 s (0x1BAB se llama cuando 0x031C llega a 200) -> ~110 s.
+  Alternativa (diagnostico, no usada): 0x000FFFFE con FF 86 -> guarda (0x8D8E) y se reinicia por watchdog.

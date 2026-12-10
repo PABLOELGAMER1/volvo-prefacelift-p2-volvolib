@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+build/
+simhub/app/control_dim.exe

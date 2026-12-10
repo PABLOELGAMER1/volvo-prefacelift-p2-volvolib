@@ -1,0 +1,65 @@
+if([DataCorePlugin.CurrentGame]='AssettoCorsa', '50',
+   format(([DataCorePlugin.GameData.WaterTemperature] - 50) * 1.25, '0')) + ',' +
+format(abs([DataCorePlugin.GameData.SpeedKmh]), '0') + ',' +
+format([DataCorePlugin.GameData.Rpms], '0') + ',' +
+format([DataCorePlugin.GameData.FuelPercent], '0') + ',' +
+if(isnull([DataCorePlugin.GameData.AirTemperature], 0) = 0,
+   isnull(readtextfile('C:\\SimHubTemp\\temperatura.txt'), '20'),
+   format([DataCorePlugin.GameData.AirTemperature], '0')) + ',' +
+isnull([DataCorePlugin.GameData.Gear], 'N') + ',' +
+format([DataCorePlugin.CurrentDateTime], 'HH') + ',' +
+format([DataCorePlugin.CurrentDateTime], 'mm') + ',' +
+if(isnull(readtextfile('C:\\SimHubTemp\\contacto.txt'), '') = '0', '0',
+   if([DataCorePlugin.GameRunning] = 1 and isnull([DataCorePlugin.GameData.EngineIgnitionOn], 0) = 1, '1', '0')) + ',' +
+isnull(readtextfile('C:\\SimHubTemp\\brillo.txt'),
+if([DataCorePlugin.CurrentGame]='ETS2',
+   format(isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.LightsValues.DashboardBacklight], 1) * 255, '0'),
+   '255')) + ',' +
+if(isnull([DataCorePlugin.GameData.HighBeamActive], 0) = 1, '1', '0') + ',' +
+if([DataCorePlugin.CurrentGame]='BeamNgDrive' and isnull([DataCorePlugin.GameRawData.light_Fog], 0) = 1, '1', '0') + ',' +
+if(isnull([DataCorePlugin.GameData.ParkingBrakeActive], 0) = 1, '1', '0') + ',' +
+if([DataCorePlugin.CurrentGame]='BeamNgDrive',
+   if(isnull([DataCorePlugin.GameRawData.light_Signal_R], 0) = 1, '1', '0'),
+if([DataCorePlugin.CurrentGame]='ETS2',
+   if(isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.LightsValues.BlinkerRightOn], false) = true, '1', '0'),
+   if(blink('dcha', 340, isnull([DataCorePlugin.GameRawData.CSP.Car.TurningRightLights], 0) = 1), '1', '0'))) + ',' +
+if([DataCorePlugin.CurrentGame]='BeamNgDrive',
+   if(isnull([DataCorePlugin.GameRawData.light_Signal_L], 0) = 1, '1', '0'),
+if([DataCorePlugin.CurrentGame]='ETS2',
+   if(isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.LightsValues.BlinkerLeftOn], false) = true, '1', '0'),
+   if(blink('izq', 340, isnull([DataCorePlugin.GameRawData.CSP.Car.TurningLeftLights], 0) = 1), '1', '0'))) + ',' +
+if([DataCorePlugin.CurrentGame]='AssettoCorsa',
+   if(blink('emerg', 340, isnull([DataCorePlugin.GameRawData.CSP.Car.HazardLights], 0) = 1), '1', '0'),
+   '0') + ',' +
+if([DataCorePlugin.CurrentGame]='BeamNgDrive',
+   if(isnull([DataCorePlugin.GameRawData.light_Abs], 0) = 1, '1', '0'),
+   if(isnull([DataCorePlugin.GameData.ABSActive], 0) = 1, '1', '0')) + ',' +
+if([DataCorePlugin.CurrentGame]='BeamNgDrive',
+   if(isnull([DataCorePlugin.GameRawData.light_TC], 0) = 1, '1', '0'),
+   if(isnull([DataCorePlugin.GameData.TCActive], 0) = 1, '1', '0')) + ',' +
+if([DataCorePlugin.CurrentGame]='BeamNgDrive',
+   if(isnull([DataCorePlugin.GameRawData.light_Oil], 0) = 1, '1', '0'),
+if([DataCorePlugin.CurrentGame]='ETS2',
+   if(isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.DashboardValues.WarningValues.OilPressure], false) = true, '1', '0'),
+   '0')) + ',' +
+if([DataCorePlugin.CurrentGame]='ETS2',
+   if(isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.DashboardValues.WarningValues.BatteryVoltage], false) = true, '1', '0'),
+   '0') + ',' +
+if(isnull([DataCorePlugin.GameData.CruiseControlActive], 0) = 1, '1', '0') + ',' +
+if(isnull(readtextfile('C:\\SimHubTemp\\pantalla.txt'), '1') = '0', '0',
+   if(isnull(readtextfile('C:\\SimHubTemp\\pantalla.txt'), '1') = '2', '2', '1')) + ',' +
+isnull(readtextfile('C:\\SimHubTemp\\boton.txt'), '0') + ',' +
+isnull(readtextfile('C:\\SimHubTemp\\avisos.txt'), format(
+   if([DataCorePlugin.CurrentGame]='ETS2',
+      if(isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.DashboardValues.WarningValues.WaterTemperature], false) = true, 64, 0),
+      if(isnull([DataCorePlugin.GameData.WaterTemperature], 0) > 118, 64, 0)) +
+   if([DataCorePlugin.CurrentGame]='ETS2' and isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.DashboardValues.WarningValues.BatteryVoltage], false) = true, 128, 0) +
+   if([DataCorePlugin.CurrentGame]='ETS2' and isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.DamageValues.Engine], 0) >= 0.25, 256, 0) +
+   if([DataCorePlugin.CurrentGame]='ETS2' and isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.DamageValues.Transmission], 0) >= 0.25, 512,
+      if([DataCorePlugin.CurrentGame]='AssettoCorsa' and isnull([DataCorePlugin.GameRawData.CSP.Car.GearboxDamage], 0) >= 0.5, 512, 0)) +
+   if([DataCorePlugin.CurrentGame]='ETS2' and isnull([DataCorePlugin.GameRawData.TruckValues.CurrentValues.DashboardValues.WarningValues.AirPressureEmergency], false) = true, 1024, 0),
+   '0')) + ',' +
+if(isnull(readtextfile('C:\\SimHubTemp\\km.txt'), '0') = '1', '1', '0') + ',' +
+format(isnull([DataCorePlugin.GameData.Fuel], 0) * 1000, '0') + ',' +
+isnull(readtextfile('C:\\SimHubTemp\\reset.txt'), '0') + ',' +
+''

@@ -1,0 +1,172 @@
+=====================================================================================
+ VOLVO S80 P2 DIM (1999, GREEN CONNECTOR) - FINDINGS FROM THE FIRMWARE AND THE BENCH
+ Firmware: Volvo_29f010.BIN (AM29F010 flash, 128 KB). Updated 08-Dec-2026
+=====================================================================================
+
+BENCH SETUP THAT WORKS
+  Arduino Uno + Seeed CAN-BUS Shield v1.2 (CS D10, 16 MHz), relay on D7 (HIGH = DIM on)
+  DIM green connector: pin 1 = +12 V (through the relay), pin 14 = ground,
+                       pin 8 = CAN-H, pin 9 = CAN-L
+                       (pins 2/3 are the other CAN pair: the DIM does not talk there)
+  Low-speed CAN, 125 kbit/s, 29-bit (extended) IDs.
+
+-------------------------------------------------------------------------------------
+1. KEEPALIVE (keeps the DIM awake in NORMAL mode, no diagnostic A1, no test mode)
+-------------------------------------------------------------------------------------
+  ID 0x00613FFC   data 01 00 00 00 00 00 00 03   every 100 ms
+  (can alternate with 01 00 00 00 00 00 FF FC, like the real CEM)
+  - Byte 0 = CEM service code (1..21). Code 01 = configuration check.
+  - Bytes 6-7 = the DIM's configuration ID = 0x0003 (or its complement FF FC).
+    (2001 cars use 00 06, 2005+ cars use 00 0C / FF F3.)
+  - If no correct code 01 arrives, a counter reaches 100 -> DTC DIM-E003
+    "configuration fault" -> the DIM shuts down after ~5 s.
+  - Two code 01 frames with a wrong ID -> it shuts down in ~0.3 s.
+  - Bytes 1-5: the DIM copies them to RAM; meaning unknown, we send 00.
+  Firmware routine: 0x90F0 (jump table at 0x1432).
+
+-------------------------------------------------------------------------------------
+2. CPU AND FIRMWARE
+-------------------------------------------------------------------------------------
+  - CPU: Motorola ZC443002CPU = custom 68HC08 family with msCAN (registers at 0x0500).
+  - The 128 KB dump only uses addresses where A0 = A2. Removing the FF padding gives
+    the 64 KB image the CPU sees (Volvo_29f010_compactado_64k.bin). Disassemble as HC08.
+  - Reset vector -> 0xF01B. Volcano-style CAN stack:
+      frame table at 0x38C7 (26 bytes per frame),
+      signal descriptors at 0x3100-0x3480,
+      signal update-flag table at 0x14A2,
+      warning texts (English in this firmware) + condition table at 0x12B8
+      (one function per message, same order as the texts; the function returns 0 = show).
+  - Lamp output routine at 0x4557 (lamp state 0 = off, 1 = on, 2 = flashing).
+
+-------------------------------------------------------------------------------------
+3. CAN MESSAGES THE DIM LISTENS TO (12) AND SENDS (3)
+-------------------------------------------------------------------------------------
+  RECEIVES:
+   0x000FFFFE  diagnostics (VIDA tester)
+   0x00203DF8  ABS: vehicle speed + brake/ABS/STC status word (alias family 0x217FFC)
+   0x00300008  TEXT for the display (A7/21/22/23/65 transport)
+   0x00403FFC  CEM status: ignition key position (alias family 0x00400008)
+   0x0050000A  one signal (byte 3 bit 0)
+   0x00603FFC  CEM service frame (keepalive / config check) (alias family 0x613FFC)
+   0x00701008  status: brightness, alarm, turn signals, gear, lamps (alias 0x0079B2EA)
+   0x00C0000A  display window control (alias 0x00C0200E)
+   0x00F03008  unknown
+   0x0120200A  AIRBAG (SRS)
+   0x01301008  CEM/lights: bulb failures, brake lamp
+   0x01400048  CEM: clock (sending zeros shows 0:00) + one lamp
+  SENDS:
+   0x00800009  diagnostic response
+   0x01000022  heartbeat (every 65 ms)
+   0x01500242  status
+  The DIM ignores ID bit 19 and ID bits 4-5 when matching (aliases), but sending the
+  exact IDs above is safest.
+
+-------------------------------------------------------------------------------------
+4. TWO RULES FOR THE DIM TO ACCEPT A FRAME (both are required)
+-------------------------------------------------------------------------------------
+  a) ROLLING COUNTER: byte 0 must change on every frame (bits 7-6 = 00,40,80,C0...).
+     If byte 0 repeats, the DIM drops the frame as a duplicate (routine 0xD217).
+  b) UPDATE BITS: each signal has an "updated" bit inside the frame. If it is 0, the
+     DIM ignores the signal (routine 0xD1A3). If no fresh value arrives within ~200
+     cycles with the ignition on -> that module's failure warning appears.
+     The update bits are the 0 bits of each frame's timeout mask:
+       0x00203DF8: b1 bit6; b2 bits3,7; b3 bit7; b4 bits0,4; b6 bit3
+       0x00403FFC: b0 bit3; b1 bit6; b2 bit7; b3 bit6; b5 bit6; b6 bit3
+       0x0050000A: b3 bit1
+       0x00701008: b0 bits1,3; b1 bit6; b2 bit5; b3 bits3,7; b4 bits3,5,7; b6 bits0,2,4,5
+       0x00C0000A: b2 bit0
+       0x00F03008: b2 bit4
+       0x0120200A: b5 bit2
+       0x01301008: b0 bit3; b2 bits0,4,5,7; b3 bits0,2,4,6; b4 bits2,6; b6 bits5,7
+       0x01400048: b2 bits4,7; b4 bits3,7; b6 bits2,3
+  Note: for "event" signals (alarm) do NOT keep the update bit set all the time.
+
+-------------------------------------------------------------------------------------
+5. "ALL OK" FRAMES TESTED ON THE BENCH (rolling counter added in byte 0 bits 7-6)
+-------------------------------------------------------------------------------------
+  Send every 50 ms, plus the keepalive. With all of them: no warnings, no ABS /
+  traction / brake lamps, full brightness, custom text working.
+  0x0120200A  00 00 00 00 00 04 00 00   airbag OK (removes "SRS-AIRBAG SERVICE URGENT")
+  0x01301008  08 00 B1 55 C4 00 A0 00   removes "BRAKE FAILURE STOP SAFELY ASAP" + brake lamp
+  0x00203DF8  00 40 8B 80 15 00 08 00   ABS lamp off + text allowed (byte 4 bit 2)
+  0x01400048  00 00 F0 00 88 00 0C 00   third lamp off, clock shows 0:00
+  0x00701008  02 40 20 88 A8 FF 75 00   brightness max, no alarm warnings
+  0x00C0000A  00 00 01 00 00 00 00 05   opens the text window
+  Optional - key in position I (accessory) instead of II:
+  0x00403FFC  0D 40 80 40 60 40 08 00   (byte 0 = 0E for position II)
+
+-------------------------------------------------------------------------------------
+6. IDENTIFIED SIGNALS
+-------------------------------------------------------------------------------------
+  KEY POSITION  0x00403FFC byte 0 bits 0-2: 4 = Pos 0, 5 = Pos I, 6 = Pos II, 7 = start
+       (accepted only if byte 4 bits 5-7 = 1 or 3, update bit byte 0 bit 3).
+       The old "wake-up" frame 0x00400008 [9E 02 AE AA E0 0B 43 35] is simply
+       "key in position II" (9E -> bits 0-2 = 6, E0 -> field = 3).
+  AIRBAG  0x0120200A byte 7: bits 0-4 = code (1 or 2 -> "SRS-AIRBAG SERVICE URGENT"),
+       bit 7 = lamp/warning, bit 5 = another condition. Update bit: byte 5 bit 2.
+       Frame missing for ~200 cycles -> "SRS-AIRBAG SERVICE URGENT".
+  ABS  0x00203DF8 bytes 6-7 (11 bits) = status word (0 = no fault):
+       bit 0 BRAKE FAILURE SERVICE URGENT, bit 6 ABS BRAKE SERVICE REQUIRED,
+       bit 7 + bit 8 STC SERVICE REQUIRED.
+     0x00203DF8 byte 2 bits 0-2 = ABS lamp: 0/1 on, 3 off, 4 flashing.
+     0x00203DF8 byte 4 bit 2 = text allowed (must be 1 for custom text).
+  BRAKE  0x01301008 byte 4 bit 7: 0 = brake lamp on, 1 = off.
+       Frame missing -> "BRAKE FAILURE STOP SAFELY ASAP".
+  LAMP   0x01400048 byte 2 bits 5-6: 0 on, 1 flashing, 3 off.
+  STATUS 0x00701008:
+       byte 5 = BRIGHTNESS (00..FF), byte 6 bit 5 = its update bit
+       byte 6 bit 6 = alarm state (0 -> "ALARM SYSTEM SERVICE REQUIRED",
+                      1 -> "ALARM TRIGGERED CHECK CAR"); update bit = byte 0 bit 3
+                      -> keep byte 0 bit 3 at 0 to avoid alarm messages
+       byte 3 bits 5-6 = TURN SIGNALS: 0 off, 1 one side, 2 other side, 3 hazard
+                      (update bit byte 3 bit 7). The DIM does not blink by itself:
+                      alternate value / 0 every ~450 ms. Also drives the ticking relay.
+       byte 0 bits 2-4 = 1 -> lamp "<|>" (arrows left/right with a bar; probably
+                      the trailer turn-signal indicator). No update bit needed.
+       byte 3 bit 4 = 1 -> another lamp (to be identified). No update bit needed.
+  BULBS  several bits of 0x01301008 set to 1 = "BULB FAILURE" (turn signals, position...).
+
+-------------------------------------------------------------------------------------
+7. CUSTOM TEXT ON THE DISPLAY (WORKING)
+-------------------------------------------------------------------------------------
+  Requirements: 0x00203DF8 byte 4 bit 2 = 1, and 0x00C0000A 00 00 01 00 00 00 00 05.
+  Text frames on 0x00300008 (2 lines x 16 characters), every ~1 s:
+     A7 00 c0 c1 c2 c3 c4 c5
+     21 c6 c7 c8 c9 c10 c11 c12
+     22 c13 c14 c15 d0 d1 d2 d3
+     23 d4 d5 d6 d7 d8 d9 d10
+     65 d11 d12 d13 d14 d15 00 00
+  (c = line 1, d = line 2, ASCII upper case)
+  On 2001 cars the text goes on 0x00400008 instead; on this 1999 DIM 0x00400008 is the
+  key-position frame, so sending text there moves needles and shows fake warnings.
+  Firmware routine: 0x9E19 (byte 0 bits 7-6: C0 single, 80 first, 00 middle, 40 last).
+
+-------------------------------------------------------------------------------------
+8. OTHER NOTES
+-------------------------------------------------------------------------------------
+  - Diagnostics (read-only): request ID 0x000FFFFE, DIM module 0x51, answers on
+    0x00800009. Read DTC: CB 51 AE 11; Clear: CB 51 AF 11 (after AE 11).
+    B9 03..08 read the DIM's small EEPROM (0x48..0x53); B9 03 differs on every car.
+  - Hard-wired inputs: pin 5 = brake fluid level, pin 6 = parking brake
+    (+12 V = lamp off).
+  - Warning message list and their conditions: table at 0x12B8.
+
+-------------------------------------------------------------------------------------
+9. MORE LAMPS (0x00701008, no update bit needed unless noted)
+-------------------------------------------------------------------------------------
+  byte 0 bits 2-4 = 1  -> trailer turn-signal lamp "<|>"
+  byte 3 bit 4    = 1  -> FOG LAMP indicator
+  byte 2 bit 4    = 1  -> OIL PRESSURE lamp (update bit byte 2 bit 5)
+  Other lamp sources: low fuel = fuel level (internal), parking brake = pin 6 / port.
+  No cruise-control lamp or text found in this 1999 firmware.
+  0x01301008 byte 3 bit 1 = 1 -> red BATTERY lamp (update bit byte 3 bit 2)
+  CRUISE: 0x217FFC byte 2 bit 6 (0x40) = 1 -> "CRUISE" on the small right-hand display (found with the fuzzer)
+  0x00701008: one bit turns on the blue HIGH-BEAM lamp (bit to be confirmed)
+  0x00701008 byte 4 bit 4 = 1 -> blue HIGH-BEAM lamp (byte 4 A8 -> B8)
+  0x00701008 byte 1 bit 4 = 1 -> orange warning triangle FLASHING (byte 1 40 -> 50)
+  FUEL 0x00C0000A (this is the FUEL frame, not a "window" frame):
+     byte 3 = 0F (validity: bits 0-1 = 3 and bits 2-3 = 3)
+     byte 5 + byte 7 = level of the two tank halves, added: 160 (50+50) = full, ~10 = empty
+     update bit: byte 2 bit 0. The needle is heavily damped (moves slowly; 'r' sets it at once).
+     Sum < 26 for a while -> red LOW FUEL lamp.
+     Example full tank: 00 00 01 0F 00 50 00 50

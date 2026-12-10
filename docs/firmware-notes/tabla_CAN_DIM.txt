@@ -1,0 +1,35 @@
+FIRMWARE DIM P2 (Volvo_29f010.BIN) - tabla de mensajes CAN encontrada (08-12-2026)
+El .BIN de 128 KB usa solo la mitad de las direcciones (las que tienen A0 = A2);
+quitando los FF de relleno queda la imagen de 64 KB que ve la CPU (Volvo_29f010_compactado_64k.bin).
+CPU tipo 68HC12 con controlador msCAN. Tabla en 0x38C7 (registros de 26 bytes).
+
+RECIBE (12 IDs):
+  0x000FFFFE  diagnostico (tester)
+  0x00203DF8  familia 0x217FFC (bloque 4)   mascara ff bf 77 7f ee ff f7 ff
+  0x00300008  bloque 6
+  0x00403FFC  familia 0x00400008 (telefono / despertar)   mascara f7 bf 7f bf ff bf f7 ff
+  0x0050000A  bloque 10                     mascara ff ff ff fd ff ff ff ff
+  0x00603FFC  familia 0x613FFC / 0x617FF8 (red)
+  0x00701008  bloque 14 (familia 0x0079B2EA, estado / escenas)   mascara f5 bf df 77 57 ff ca ff
+  0x00C0000A  bloque 24                     mascara ff ff fe ff ff ff ff ff
+  0x00F03008  bloque 30                     mascara ff ff ef ff ff ff ff ff
+  0x0120200A  bloque 36 (familia airbag 0x01280038)   mascara ff ff ff ff ff fb ff ff
+  0x01301008  bloque 38                     mascara f7 ff 4e aa bb ff 5f ff
+  0x01400048  bloque 40 (posicion de llave)   mascara ff ff 6f ff 77 ff f3 ff
+TRANSMITE:
+  0x00800009  respuesta de diagnostico
+  0x01000022  latido (periodo 13 x 5 ms = 65 ms)
+  0x01500242  estado
+
+BITS DE ACTUALIZACION (08-12-2026, rutina 0xD1A3):
+  Cada senal solo se da por recibida si su "bit de actualizacion" de la trama esta a 1
+  (y el byte 0 cambia: contador en bits 7-6). Son los bits a 0 de la mascara de cada trama:
+  0x00203DF8: b1 bit6; b2 bits3,7; b3 bit7; b4 bits0,4; b6 bit3
+  0x00403FFC: b0 bit3; b1 bit6; b2 bit7; b3 bit6; b5 bit6; b6 bit3
+  0x0050000A: b3 bit1
+  0x00701008: b0 bits1,3; b1 bit6; b2 bit5; b3 bits3,7; b4 bits3,5,7; b6 bits0,2,4,5
+  0x00C0000A: b2 bit0
+  0x00F03008: b2 bit4
+  0x0120200A (airbag): b5 bit2      -> todo bien: 00 00 00 00 00 04 00 00
+  0x01301008 (ABS/frenos): b0 bit3; b2 bits0,4,5,7; b3 bits0,2,4,6; b4 bits2,6; b6 bits5,7
+  0x01400048: b2 bits4,7; b4 bits3,7; b6 bits2,3
