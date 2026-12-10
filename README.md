@@ -1,4 +1,4 @@
-# Volvo P2 DIM (1999) on the bench: CAN control for sim racing
+# Volvo P2 DIM (1999) on the bench: CAN control for sim racing ONLY FOR YZK P/NO 69294-150
 
 *[Versión en español](README.es.md)*
 > **Made with AI.** The firmware reverse engineering, the code and this documentation were produced with an AI assistant (Claude, by Anthropic). The owner tested everything on the bench, step by step. Items not yet confirmed on the bench are marked as such in the docs.

@@ -1,4 +1,4 @@
-# DIM Volvo P2 (1999) en el banco: control por CAN para simracing
+# DIM Volvo P2 (1999) en el banco: control por CAN para simracing SOLO PARA YZK P/NO 69294-150
 
 *[English version](README.md)*
 
