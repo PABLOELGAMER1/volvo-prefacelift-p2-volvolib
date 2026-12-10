@@ -16,7 +16,7 @@ Every signal was found by disassembling the DIM's own firmware and checking it o
 - **Clean shutdown:** the DIM saves its averages and trips before the power is cut.
 - **Control app:** a small Windows app (Python) to switch screens and set brightness, the odometer, shutdown, real outside temperature and message tests.
 
-The full CAN reference is in **[docs/CAN_FRAMES.md](docs/CAN_FRAMES.md)**. If you are an AI or a developer taking over the project, start with **[docs/AI_HANDOVER.md](docs/AI_HANDOVER.md)**.
+The full CAN reference is in **[docs/CAN_FRAMES.md](docs/CAN_FRAMES.md)**. **Installing? Follow the [step-by-step guide with pictures](docs/INSTALL.md).** If you are an AI or a developer taking over the project, start with **[docs/AI_HANDOVER.md](docs/AI_HANDOVER.md)**.
 
 ---
 
@@ -44,6 +44,10 @@ pin 1  +12 V  ---- relay NO/COM ----------------------- +12 V
 - The ground of the 12 V supply and the Arduino ground must be connected.
 - Pin 6 is the parking brake lamp and is hard-wired: +12 V = lamp off. Leave it unconnected and the lamp stays on.
 - The bus is low-speed CAN at 125 kbit/s. Keep the shield's 120 Ω termination jumper on, because the DIM is the only other node.
+
+**Relay module pins:** VCC → Arduino 5V, GND → Arduino GND, IN → Arduino D7, COM → +12 V of the supply, NO → DIM pin 1, NC → nothing. Many cheap modules switch on with LOW: if yours does, use `VolvoDIM dim(10, 7, false);`.
+
+**Step-by-step guide with pictures:** [docs/INSTALL.md](docs/INSTALL.md).
 
 ## 2. Repository layout
 

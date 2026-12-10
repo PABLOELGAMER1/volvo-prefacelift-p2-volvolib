@@ -18,7 +18,7 @@ Todas las señales salen de desensamblar el firmware del propio DIM y se han com
 - **Apagado limpio:** el DIM guarda las medias y los parciales antes de cortarle la corriente.
 - **App de control:** una pequeña app de Windows (Python) para cambiar de pantalla y ajustar el brillo, el cuentakilómetros, el apagado, la temperatura exterior real y la prueba de mensajes.
 
-La referencia CAN completa está en **[docs/TRAMAS_CAN.es.md](docs/TRAMAS_CAN.es.md)**. Si eres una IA o alguien que coge el proyecto, empieza por **[docs/AI_HANDOVER.md](docs/AI_HANDOVER.md)** (en inglés).
+La referencia CAN completa está en **[docs/TRAMAS_CAN.es.md](docs/TRAMAS_CAN.es.md)**. **¿Vas a instalarlo? Sigue la [guía paso a paso con imágenes](docs/INSTALACION.es.md).** Si eres una IA o alguien que coge el proyecto, empieza por **[docs/AI_HANDOVER.md](docs/AI_HANDOVER.md)** (en inglés).
 
 ---
 
@@ -46,6 +46,10 @@ pin 1  +12 V  ---- relé NO/COM ------------------------ +12 V
 - La masa de la fuente de 12 V y la del Arduino tienen que estar unidas.
 - El pin 6 es el testigo del freno de mano y va por cable: +12 V = testigo apagado. Si lo dejas sin conectar, el testigo queda encendido.
 - El bus es CAN de baja velocidad a 125 kbit/s. Deja puesto el puente de la resistencia de 120 Ω del shield, porque el DIM es el único otro nodo.
+
+**Pines del módulo de relé:** VCC → 5V del Arduino, GND → GND del Arduino, IN → D7 del Arduino, COM → +12 V de la fuente, NO → pin 1 del DIM, NC → nada. Muchos módulos baratos se activan con LOW: si el tuyo es así, usa `VolvoDIM dim(10, 7, false);`.
+
+**Guía paso a paso con imágenes:** [docs/INSTALACION.es.md](docs/INSTALACION.es.md).
 
 ## 2. Qué hay en el repositorio
 
