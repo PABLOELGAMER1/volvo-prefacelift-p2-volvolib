@@ -55,7 +55,12 @@
 #define VOLVO_CUENTAS_LITRO 1000.0   // calibracion del consumo: si marca el doble de lo real, pon la mitad
 #define VOLVO_PULSOS_KM 500.0        // calibracion del cuentakilometros: si sube el doble de lo real, pon la mitad
 
-VolvoDIM VolvoDIM(10, 7);   // CS del shield v1.2, rele en D7 (HIGH = encendido)
+// MODELO DE CUADRO: mira la etiqueta blanca de arriba del DIM (YZK P/No 69294-xxx)
+//   DIM_P2_1999 -> 69294-150  (probado)
+//   DIM_P2_2001 -> 69294-570T (sin probar)
+#define VOLVO_MODELO DIM_P2_1999
+
+VolvoDIM VolvoDIM(10, 7, true, VOLVO_MODELO);   // CS del shield v1.2, rele en D7 (HIGH = encendido), modelo de cuadro
 
 class SHCustomProtocol {
 private:
