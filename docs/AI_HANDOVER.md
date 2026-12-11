@@ -83,6 +83,9 @@ All signals were found by **disassembling the DIM firmware** (68HC08, capstone `
 - A loose stepper spring or touching coil wires once made the speed needle drop at around 100 km/h. That was hardware, not CAN.
 - The ABS and traction lamps were swapped in the early notes. The correct mapping is in `CAN_FRAMES.md`.
 
+## 6b. Second cluster profile: DIM_P2_2001
+The 2001 P2 DIM (YZK 69294-570T, V70 firmware, 68HC12) was mapped by analogy with the 1999 one: same descriptor format, different IDs (see CAN_FRAMES.md §13). The library takes a 4th constructor argument `DIM_P2_2001`: per-model ID and "all OK" tables, keepalive config ID 0x0006 alternating with 0xFFF9 (a repeated ID makes it fault at once), coolant in 0x01213408 b4, fuel in 0x0101102A b6+b7. Gear display, text, trip-computer buttons and high beam are disabled for that model until mapped. Not bench-tested. Test sketch: `examples/prueba_2001`.
+
 ## 7. Ideas not done yet
 - A SimHub C# plugin, so the `C:\SimHubTemp` files are not needed.
 - A cruise-control state for BeamNG through a Lua mod.

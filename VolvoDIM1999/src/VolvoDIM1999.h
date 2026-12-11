@@ -20,12 +20,17 @@
 #include <SPI.h>
 #include "mcp2515_can.h"
 
+enum { DIM_P2_1999 = 0, DIM_P2_2001 = 1 };   // modelos de cuadro
+
 class VolvoDIM
 {
   public:
     // csPin: CS del shield (10 en el Seeed v1.2). relayPin: rele que alimenta el DIM (0 = sin rele).
     // releActivoAlto: true si el rele se activa con HIGH.
-    VolvoDIM(int SPI_CS_PIN, int relayPin = 0, bool releActivoAlto = true);
+    // modelo: DIM_P2_1999 (por defecto, probado) o DIM_P2_2001 (sin probar; sin marchas, texto ni botones
+    // del ordenador de a bordo de momento)
+    VolvoDIM(int SPI_CS_PIN, int relayPin = 0, bool releActivoAlto = true, byte modelo = DIM_P2_1999);
+    byte modelo() { return _m; }
 
     // --- arranque y bucle ---
     void init();                 // inicia el CAN, enciende el rele y despierta el cuadro
@@ -145,7 +150,7 @@ class VolvoDIM
     byte _f[7][8];               // las 7 tramas de estado
     byte _cnt;                   // contador rodante (byte0 bits 7-6)
     bool _cfgImpar;
-    bool _sinTemp, _sinGasol; void esperarDatos();
+    byte _m; bool _sinTemp, _sinGasol; void esperarDatos();
     bool _triFijo, _triParpadeo; void pintarTriangulo();
     bool _odoOn; float _odoPulsosKm; float _odoResto; int _kmh;
     byte _rueda; unsigned long _tReset, _tApagar, _msGuardar; float _litrosResto, _cuentasLitro;

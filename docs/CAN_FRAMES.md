@@ -229,3 +229,24 @@ The library can **only add** distance, from the speed you give it, and only when
 | 0x90F0 (table 0x1432) | CEM service-code handler (keepalive) |
 | 0x9E19 | Text transport |
 | 0xC7C9 / 0x47A1 | Gong / buzzer |
+
+## 13. The 2001 DIM (V70 2001 firmware, `DIM_P2_2001`)
+
+From the firmware `V70-2001-DIM.bin` (60 KB, **68HC12**, image starts at 0x1000, reset vector 0xF200). Same signal format as the 1999 DIM (descriptors, rolling counter, update bits); mostly the IDs change. **Not bench-tested** except the keepalive alternation.
+
+| What | 1999 | 2001 |
+|---|---|---|
+| Keepalive (code 01) | 0x00613FFC, ID `00 03` | 0x00613FFC, ID `00 06` **alternating with `FF F9` on every frame** (state 0x0291; a repeated ID = instant fault, 0x69E1) |
+| Key + speed | 0x00403FFC | 0x00513FFC (same layout; speed 11 bits b6-b7, b6 bits 4-5 = 2/3) |
+| RPM | 0x01301008 b6-b7 | 0x01601008 b6-b7 (13 bits, update b6 bit5) |
+| Coolant | 0x01301008 b1 | **0x01213408 b4** (update b0 bit3, b2 bits 6-7 = 1/3, max 210; routine 0x4DA4) |
+| Fuel | 0x00C0000A b5 + b7 | **0x0101102A b6 + b7** (b4 = `0F` validity, update b2 bit3; routine 0x3EA5) |
+| ABS/STC status, brake-failure message | 0x00203DF8 | 0x00313DF8 (message bits b6-b7 as in 1999; brake failure = b7 bit0) |
+| ABS lamp, clock, fuel-used counter | 0x01400048 | 0x01800048 |
+| Airbag | 0x0120200A | 0x0190000A |
+| Lamps frame (brightness, blinkers, oil…) | 0x00701008 | 0x01213408 (b4 is coolant here) |
+| Brake lamp | 0x01301008 b4 bit7 (0 = on) | 0x01601008 b4 bit7 (0 = on) |
+| Gear display | 0x00701008 | 0x01601008 b1 low nibble (routine 0x5830, not mapped yet) |
+| Text | 0x00300008 | 0x00400008 is an 8-byte block here (protocol not mapped yet) |
+
+Messages are stored in Swedish on that unit (table around 0x1D58, condition functions at 0xBB58). RX frame table at 0x1A3F.

@@ -1,4 +1,6 @@
-# DIM Volvo P2 (1999) en el banco: control por CAN para simracing SOLO PARA YZK P/NO 69294-150
+# Thanks so much to Jiwe for helping me
+
+# DIM Volvo P2 en el banco: control por CAN para simracing (YZK P/No 69294-150 y 69294-570T)
 
 *[English version](README.md)*
 
@@ -17,6 +19,18 @@ Todas las señales salen de desensamblar el firmware del propio DIM y se han com
 - **Cuentakilómetros y parciales:** cuentan los km que haces en el juego. Solo suben y vienen desactivados.
 - **Apagado limpio:** el DIM guarda las medias y los parciales antes de cortarle la corriente.
 - **App de control:** una pequeña app de Windows (Python) para cambiar de pantalla y ajustar el brillo, el cuentakilómetros, el apagado, la temperatura exterior real y la prueba de mensajes.
+
+## Cuadros compatibles
+
+El modelo está en la **etiqueta blanca de arriba del DIM**: `YZK P/No 69294-xxx`. Lo que importa es el número después del `-`; un cuadro con otro número puede usar otros IDs.
+
+| YZK P/No | VCC P/No | Perfil de la librería | Estado |
+|---|---|---|---|
+| **69294-150** | 9472449 | `VolvoDIM dim(10, 7)` (por defecto, `DIM_P2_1999`) | **Probado** en el banco |
+| **69294-570T** | 9499668 | `VolvoDIM dim(10, 7, true, DIM_P2_2001)` | **Sin probar** todavía (sacado del firmware). Sketch de prueba: `examples/prueba_2001` |
+
+**Aún no compatibles** (números de P2 prefacelift encontrados en internet; alguno puede ser facelift o de XC90): -160, -440T, -450T, -460, -580T, -590T, -600T, -610T, -620T, -630T, -640T, -650T, -660T, -670T, -680T, -690T, -700T, -710T, -720T, -730T, -740T, -750T, -760T.
+Si tienes uno de estos, un volcado del firmware o una prueba en el banco ayuda a añadirlo.
 
 La referencia CAN completa está en **[docs/TRAMAS_CAN.es.md](docs/TRAMAS_CAN.es.md)**. **¿Vas a instalarlo? Sigue la [guía paso a paso con imágenes](docs/INSTALACION.es.md).** Si eres una IA o alguien que coge el proyecto, empieza por **[docs/AI_HANDOVER.md](docs/AI_HANDOVER.md)** (en inglés).
 

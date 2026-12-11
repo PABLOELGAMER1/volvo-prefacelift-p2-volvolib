@@ -8,10 +8,18 @@ Requires **Seeed Arduino CAN** (`mcp2515_can.h`). License: GPL-3.0. Install and 
 
 ```cpp
 #include <VolvoDIM1999.h>
-VolvoDIM dim(10, 7);        // CS of the shield v1.2, relay on D7 (HIGH = on)
+VolvoDIM dim(10, 7);        // CS of the shield v1.2, relay on D7 (HIGH = on), 1999 DIM
+// VolvoDIM dim(10, 7, true, DIM_P2_2001);   // 2001 DIM (V70 2001), untested
 void setup() { dim.init(); }
 void loop()  { dim.simulate(); }   // always, as often as possible
 ```
+
+### Cluster models
+
+| Model | Constructor | Status |
+|---|---|---|
+| P2 1999, green connector | `VolvoDIM dim(10, 7)` (default) | Bench-tested, everything below |
+| P2 2001 (V70 2001 firmware) | `VolvoDIM dim(10, 7, true, DIM_P2_2001)` | From the firmware, **not tested**. Keepalive, needles, clock, outside temperature, ABS/SRS/brake and most lamps. **Not yet:** gear display, custom text, trip-computer buttons, high beam. Test sketch: `examples/prueba_2001` |
 
 | Function | Units / notes |
 |---|---|

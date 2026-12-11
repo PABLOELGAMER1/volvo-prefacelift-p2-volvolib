@@ -1,5 +1,6 @@
 /*
-  VolvoDIM1999.cpp - Control del cuadro (DIM) Volvo P2 de 1999, conector verde.
+  VolvoDIM1999.cpp - Control del cuadro (DIM) Volvo P2 de 1999, conector verde, y (sin probar)
+  del DIM P2 de 2001 (DIM_P2_2001).
   Basado en VolvoDIMLib (Andrew J. Gabler 2021, fork de Flybrick_S60R 2025).
   Senales sacadas del firmware del propio DIM (ver DIM_P2_1999_descubrimientos.txt).
 */
@@ -16,29 +17,49 @@ static const unsigned long ID_TEXTO     = 0x00300008UL;   // texto propio
 static const unsigned long ID_VENTANA   = 0x00C0200EUL;   // ventana de texto
 static const unsigned long ID_GUARD     = 0x0050000AUL;   // "PROTEC. REDUCIDA"
 
-// Las 7 tramas de estado ("todo bien"). El byte 0 lleva el contador en los bits 7-6.
+// Las 7 tramas de estado ("todo bien"), por modelo de cuadro. El byte 0 lleva el contador en los bits 7-6.
+// [0] = DIM P2 1999 (conector verde, firmware 68HC08, probado en el banco)
+// [1] = DIM P2 2001 (V70 2001, firmware 68HC12 "V70-2001-DIM.bin"; sacado del firmware, SIN PROBAR)
 enum { T_SRS = 0, T_ABS, T_ESP, T_LLAVE, T_ESTADO, T_GASOL, T_VEL };
-static const unsigned long IDS[7] = {
-  0x0120200AUL,   // 0 airbag/cinturon/triangulo rojo (byte5 bit2 = actualizacion)
-  0x01301008UL,   // 1 frenos, RPM (b6-b7), temp. motor (b1), temp. exterior (b4-b5), bateria
-  0x00203DF8UL,   // 2 ABS, CRUISE, texto permitido, odometro (b5 fijo)
-  0x01400048UL,   // 3 control de traccion, reloj (b4-b5)
-  0x00701008UL,   // 4 brillo, intermitentes, largas, antiniebla, aceite, marcha, remolque
-  0x00C0000AUL,   // 5 gasolina (b5 + b7)
-  0x00403FFCUL    // 6 velocidad (b6-b7). OJO: byte3 bits 0-1 = 0 con bit6 -> gong
+static const unsigned long IDS[2][7] PROGMEM = {
+  { 0x0120200AUL,   // 0 airbag/cinturon/triangulo rojo (byte5 bit2 = actualizacion)
+    0x01301008UL,   // 1 frenos, RPM (b6-b7), temp. motor (b1), temp. exterior (b4-b5), bateria
+    0x00203DF8UL,   // 2 ABS, CRUISE, texto permitido, odometro (b5)
+    0x01400048UL,   // 3 testigo ABS, reloj (b4-b5), combustible gastado (b1)
+    0x00701008UL,   // 4 brillo, intermitentes, largas, antiniebla, aceite, marcha, remolque
+    0x00C0000AUL,   // 5 gasolina (b5 + b7)
+    0x00403FFCUL }, // 6 llave + velocidad (b6-b7). OJO: byte3 bits 0-1 = 0 con bit6 -> gong
+  { 0x0190000AUL,   // 0 airbag
+    0x01601008UL,   // 1 frenos, RPM (b6-b7), temp. exterior (b4-b5). b1 = marcha (no temperatura)
+    0x00313DF8UL,   // 2 ABS/STC, traccion, odometro (b5)
+    0x01800048UL,   // 3 testigo ABS, reloj, combustible gastado
+    0x01213408UL,   // 4 brillo, intermitentes, antiniebla, aceite... y TEMPERATURA DEL MOTOR (b4)
+    0x0101102AUL,   // 5 gasolina (b6 + b7)
+    0x00513FFCUL }  // 6 llave + velocidad (b6-b7)
 };
-static const byte INI[7][8] PROGMEM = {
-  {0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00},
-  {0x08, 0xAA, 0xB3, 0x55, 0xD4, 0x50, 0xA0, 0x00},   // temp. motor centro, exterior +20 C, RPM 0
-  {0x00, 0x40, 0x8B, 0x80, 0x15, 0x00, 0x08, 0x00},
-  {0x00, 0x00, 0xF0, 0x00, 0x88, 0x00, 0x0C, 0x00},   // reloj 0:00
-  {0x02, 0x40, 0x20, 0x88, 0xA8, 0xFF, 0x75, 0x00},   // brillo maximo
-  {0x00, 0x00, 0x01, 0x0F, 0x00, 0x50, 0x00, 0x50},   // deposito lleno
-  {0x1E, 0x42, 0xAE, 0xAA, 0xE0, 0x0B, 0x28, 0x00}    // 0 km/h
+static const byte INI[2][7][8] PROGMEM = {
+  { {0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00},
+    {0x08, 0xAA, 0xB3, 0x55, 0xD4, 0x50, 0xA0, 0x00},   // temp. motor centro, exterior +20 C, RPM 0
+    {0x00, 0x40, 0x8B, 0x80, 0x15, 0x00, 0x08, 0x00},
+    {0x00, 0x00, 0xF0, 0x00, 0x88, 0x00, 0x0C, 0x00},   // reloj 0:00
+    {0x02, 0x40, 0x20, 0x88, 0xA8, 0xFF, 0x75, 0x00},   // brillo maximo
+    {0x00, 0x00, 0x01, 0x0F, 0x00, 0x50, 0x00, 0x50},   // deposito lleno
+    {0x1E, 0x42, 0xAE, 0xAA, 0xE0, 0x0B, 0x28, 0x00} }, // llave en marcha, 0 km/h
+  { {0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00},
+    {0x08, 0x00, 0xB3, 0x49, 0xD4, 0x50, 0xA0, 0x00},   // b3: actualizacion en bits 0,3,6; b1 = marcha (0)
+    {0x00, 0x0C, 0x0B, 0x80, 0x81, 0x00, 0x08, 0x00},   // traccion apagada, mensajes de frenos a 0
+    {0x00, 0x00, 0xF0, 0x00, 0x88, 0x00, 0x0C, 0x00},
+    {0x0B, 0x40, 0xE8, 0x88, 0xAA, 0xFF, 0x75, 0x00},   // b4 = temp. motor (centro); b2 bits 6-7 = valida
+    {0x0A, 0x08, 0x18, 0x00, 0x0F, 0x00, 0x50, 0x50},   // b4 = validez, b6 + b7 = deposito lleno
+    {0x1E, 0x42, 0xAE, 0xAA, 0xE0, 0x0B, 0x28, 0x00} }
 };
+// ID de configuracion del keepalive (0x00613FFC codigo 01, bytes 6-7). Se alterna con su complemento
+// en tramas seguidas: el de 2001 lo exige (si se repite el mismo, fallo y apagado al instante).
+static const unsigned int CFG_ID[2] = { 0x0003, 0x0006 };
 
-VolvoDIM::VolvoDIM(int SPI_CS_PIN, int relayPin, bool releActivoAlto)
+VolvoDIM::VolvoDIM(int SPI_CS_PIN, int relayPin, bool releActivoAlto, byte modelo)
 {
+  _m = modelo > DIM_P2_2001 ? DIM_P2_1999 : modelo;
   _can = new mcp2515_can(SPI_CS_PIN);
   _relayPin = relayPin;
   _releAlto = releActivoAlto;
@@ -60,7 +81,7 @@ VolvoDIM::VolvoDIM(int SPI_CS_PIN, int relayPin, bool releActivoAlto)
 void VolvoDIM::cargarTramas()
 {
   for (byte t = 0; t < 7; t++)
-    for (byte b = 0; b < 8; b++) _f[t][b] = pgm_read_byte(&INI[t][b]);
+    for (byte b = 0; b < 8; b++) _f[t][b] = pgm_read_byte(&INI[_m][t][b]);
 }
 
 void VolvoDIM::err(const __FlashStringHelper* m) { if (_errSerial) Serial.println(m); }
@@ -99,7 +120,7 @@ void VolvoDIM::despertar()
 {
   unsigned long t0 = millis();
   while (millis() - t0 < 300) simulate();
-  enviar8(ID_WAKE, 0x9E, 0x02, 0xAE, 0xAA, 0xE0, 0x0B, 0x43, 0x35);
+  if (_m == DIM_P2_1999) enviar8(ID_WAKE, 0x9E, 0x02, 0xAE, 0xAA, 0xE0, 0x0B, 0x43, 0x35);   // en 2001 este ID es otra cosa
   t0 = millis();
   while (millis() - t0 < 1500) simulate();
   _tCfg = 0;   // manda ya la config de la pantalla de marchas
@@ -128,10 +149,10 @@ void VolvoDIM::setIgnition(bool on)
   if (on) {
     bool encendido = _tApagar != 0;   // estaba guardando: el rele sigue encendido
     _tApagar = 0;
-    _f[T_VEL][0] = pgm_read_byte(&INI[T_VEL][0]);   // llave en marcha
+    _f[T_VEL][0] = pgm_read_byte(&INI[_m][T_VEL][0]);   // llave en marcha
     if (!encendido) { esperarDatos(); powerOn(); despertar(); }
   } else {
-    _f[T_VEL][0] = pgm_read_byte(&INI[T_VEL][0]) & ~0x07;   // llave quitada
+    _f[T_VEL][0] = pgm_read_byte(&INI[_m][T_VEL][0]) & ~0x07;   // llave quitada
     setSpeed(0); setRpm(0);
     _tApagar = millis() + _msGuardar; if (!_tApagar) _tApagar = 1;
   }
@@ -154,7 +175,7 @@ void VolvoDIM::simulate()
   if (_tApagar && (long)(ahora - _tApagar) >= 0) {   // ya ha guardado: se corta el rele
     _tApagar = 0;
     powerOff();
-    _f[T_VEL][0] = pgm_read_byte(&INI[T_VEL][0]);
+    _f[T_VEL][0] = pgm_read_byte(&INI[_m][T_VEL][0]);
   }
   if (!_contacto && !_tApagar) {   // cuadro apagado: no se manda nada
     while (_can->checkReceive() == CAN_MSGAVAIL) { byte l, b[8]; _can->readMsgBuf(&l, b); }
@@ -164,13 +185,13 @@ void VolvoDIM::simulate()
   // keepalive de red (sin el, el DIM se apaga a los ~5 s)
   if (ahora - _tKa >= 100) {
     _tKa = ahora;
-    if (_cfgImpar) enviar8(ID_KEEPALIVE, 0x01, 0, 0, 0, 0, 0, 0xFF, 0xFC);
-    else           enviar8(ID_KEEPALIVE, 0x01, 0, 0, 0, 0, 0, 0x00, 0x03);
+    unsigned int id = _cfgImpar ? (unsigned int)~CFG_ID[_m] : CFG_ID[_m];
+    enviar8(ID_KEEPALIVE, 0x01, 0, 0, 0, 0, 0, id >> 8, id & 0xFF);
     _cfgImpar = !_cfgImpar;
   }
 
   // config de red: activa la pantalla de marchas (variable 0x0A5A del DIM = 2)
-  if (_tCfg == 0 || ahora - _tCfg >= 1000) {
+  if (_m == DIM_P2_1999 && (_tCfg == 0 || ahora - _tCfg >= 1000)) {
     _tCfg = ahora;
     enviar8(ID_KEEPALIVE, 0x10, 0, 0, 0, 0, 0, 0, 0x02);
     if (_reducedGuard) enviar8(ID_GUARD, 0, 0, 0, 0x03, 0, 0, 0, 0);
@@ -184,13 +205,16 @@ void VolvoDIM::simulate()
       if (t == T_GASOL && _sinGasol) continue;   // sin dato de gasolina todavia
       byte d[8];
       memcpy(d, _f[t], 8);
-      if (t == T_ABS && _sinTemp) d[2] &= ~0x20;   // sin dato de temperatura: sin bit de actualizacion, el DIM no la toma
+      if (_sinTemp) {   // sin dato de temperatura: sin bit de actualizacion, el DIM no la toma
+        if (_m == DIM_P2_1999 && t == T_ABS) d[2] &= ~0x20;
+        if (_m == DIM_P2_2001 && t == T_ESTADO) d[0] &= ~0x08;
+      }
       d[0] = (d[0] & 0x3F) | (_cnt << 6);
       if (t == T_ESTADO) {
         byte bl = (_blinkerFijo || fase) ? _blinker : 0;
         d[3] = (d[3] & 0x9F) | (bl << 5);
       }
-      enviar(IDS[t], d);
+      enviar(pgm_read_dword(&IDS[_m][t]), d);
     }
     _cnt = (_cnt + 1) & 3;
 
@@ -309,7 +333,9 @@ void VolvoDIM::setCoolantTemp(int range)
   if (range < 0) range = 0;
   if (range > 100) range = 100;
   _sinTemp = false;
-  _f[T_ABS][1] = 130 + (range * 80) / 100;           // 130 = minimo, 170 = centro, 210 = maximo
+  byte v = 130 + (range * 80) / 100;                 // 130 = minimo, 170 = centro, 210 = maximo
+  if (_m == DIM_P2_2001) _f[T_ESTADO][4] = v;        // 2001: 0x01213408 byte4 (firmware 0x4DA4)
+  else _f[T_ABS][1] = v;
 }
 
 void VolvoDIM::setGasLevel(int level)
@@ -318,7 +344,7 @@ void VolvoDIM::setGasLevel(int level)
   if (level > 100) level = 100;
   _sinGasol = false;
   byte v = (level * 80) / 100;                       // byte5 + byte7 = 160 -> lleno
-  _f[T_GASOL][5] = v;
+  _f[T_GASOL][_m == DIM_P2_2001 ? 6 : 5] = v;       // 2001: 0x0101102A b6 + b7 (firmware 0x3EA5)
   _f[T_GASOL][7] = v;
 }
 
@@ -354,6 +380,7 @@ void VolvoDIM::setOutdoorTemp(int gradosC)
 
 void VolvoDIM::setGearPosText(char g)
 {
+  if (_m != DIM_P2_1999) { err(F("VolvoDIM: marchas aun no soportadas en este cuadro")); return; }
   g = toupper(g);
   byte &b2 = _f[T_ESTADO][2], &b3 = _f[T_ESTADO][3], &b6 = _f[T_ESTADO][6];
   if (g >= '1' && g <= '5') {                        // numeros: selector byte6 bit1 = 1
@@ -419,6 +446,7 @@ void VolvoDIM::pasoTexto(byte i)
 void VolvoDIM::setCustomText(const char* text)
 {
   if (!text || !text[0]) { clearCustomText(); return; }
+  if (_m != DIM_P2_1999) { err(F("VolvoDIM: texto aun no soportado en este cuadro")); return; }
   strncpy(_texto, text, 32);
   _texto[32] = 0;
   if (!_textoOn) { _textoOn = true; _ventanaPend = true; }
@@ -431,8 +459,8 @@ void VolvoDIM::setCustomText(const char* text)
 // 0x00203DF8 byte1: bits 1-5 = posicion de la rueda (0-31, da la vuelta), bit0 = sentido
 // (1 = sube, 0 = baja), bit6 = actualizacion. El DIM avanza tantas pantallas como cambie la
 // posicion; por eso antes (2 y luego 0) daba la vuelta entera a las pantallas.
-void VolvoDIM::tripButton()     { _rueda = (_rueda + 1) & 31; _f[T_ESP][1] = (_f[T_ESP][1] & 0xC0) | (_rueda << 1) | 1; }
-void VolvoDIM::tripButtonBack() { _rueda = (_rueda - 1) & 31; _f[T_ESP][1] = (_f[T_ESP][1] & 0xC0) | (_rueda << 1); }
+void VolvoDIM::tripButton()     { if (_m != DIM_P2_1999) return; _rueda = (_rueda + 1) & 31; _f[T_ESP][1] = (_f[T_ESP][1] & 0xC0) | (_rueda << 1) | 1; }
+void VolvoDIM::tripButtonBack() { if (_m != DIM_P2_1999) return; _rueda = (_rueda - 1) & 31; _f[T_ESP][1] = (_f[T_ESP][1] & 0xC0) | (_rueda << 1); }
 
 // Botones del mando (firmware 0x8496-0x8514):
 //  RESET = 0x00203DF8 byte4 bit5. El DIM cuenta cuantas veces lo ve pulsado: soltado entre 3 y 99
@@ -443,11 +471,13 @@ void VolvoDIM::setShutdownDelay(unsigned long ms) { _msGuardar = ms; }
 
 void VolvoDIM::tripReset(bool larga)
 {
+  if (_m != DIM_P2_1999) return;
   _f[T_ESP][4] |= 0x20;
   _tReset = millis() + (larga ? 15000 : 800); if (!_tReset) _tReset = 1;
 }
 void VolvoDIM::readButton()
 {
+  if (_m != DIM_P2_1999) return;
   _f[T_ESP][6] |= 0x80;
   _tReset = millis() + 400; if (!_tReset) _tReset = 1;
 }
@@ -464,7 +494,7 @@ void VolvoDIM::setDimMessages(unsigned int m)
   _f[T_VEL][5]    = 0x40 | (m & 0x1F);                                    // 0x00403FFC b5: puertas/maletero (bit6 = actualizacion)
   _f[T_ESTADO][7] = ((m & AV_PARAR) ? 0x20 : 0) | ((m & AV_TAPON) ? 0x40 : 0) | ((m & AV_MOTOR) ? 0x80 : 0);   // 0x00701008 b7
   setBit(T_ABS, 6, 0x40, (m & AV_REFRIGERANTE) != 0);                       // 0x01301008 b6 bit6
-  setBit(T_ABS, 3, 0x08, (m & AV_BATERIA) != 0);                            // 0x01301008 b3 bit3
+  if (_m == DIM_P2_1999) setBit(T_ABS, 3, 0x08, (m & AV_BATERIA) != 0);   // 0x01301008 b3 bit3 (en 2001 es un bit de actualizacion)
   _f[T_ESTADO][1] = (_f[T_ESTADO][1] & 0xF0) | ((m & AV_CAMBIO) ? 0x02 : 0);   // 0x00701008 b1 bits 0-3
   setBit(T_ESP, 7, 0x01, (m & AV_FRENOS) != 0);                             // 0x00203DF8 b7 bit0
 }
@@ -477,7 +507,7 @@ void VolvoDIM::clearCustomText()
   // Sin texto propio se quita el "texto permitido" (0x00203DF8 byte4 bit2): si no, el ordenador de
   // a bordo mete en su ciclo una pantalla con el ultimo texto recibido (firmware 0x85FC / 0x86E2,
   // variable 0x0B53).
-  _f[T_ESP][4] &= ~0x04;
+  if (_m == DIM_P2_1999) _f[T_ESP][4] &= ~0x04;
   if (_textoOn) { _textoOn = false; _txtPaso = 7; ventana(false); }
 }
 
@@ -506,10 +536,14 @@ void VolvoDIM::setBlinkerDirect(int left, int right)
   _blinkerFijo = true;
   _blinker = (left ? 1 : 0) | (right ? 2 : 0);
 }
-void VolvoDIM::enableTrailer(int e) { _f[T_ESTADO][0] = (_f[T_ESTADO][0] & ~0x1C) | (e ? 0x04 : 0); }
+void VolvoDIM::enableTrailer(int e)
+{
+  byte borra = _m == DIM_P2_1999 ? 0x1C : 0x04;      // en 2001 el bit3 es la actualizacion de la temperatura
+  _f[T_ESTADO][0] = (_f[T_ESTADO][0] & ~borra) | (e ? 0x04 : 0);
+}
 
 // ------------------------------------------------------------------ testigos
-void VolvoDIM::enableHighBeam(int e)       { setBit(T_ESTADO, 4, 0x10, e); }
+void VolvoDIM::enableHighBeam(int e)       { if (_m == DIM_P2_1999) setBit(T_ESTADO, 4, 0x10, e); }   // 2001: aun sin localizar (b4 es la temperatura)
 void VolvoDIM::enableFog(int e)            { setBit(T_ESTADO, 3, 0x10, e); }
 void VolvoDIM::enableOil(int e)            { setBit(T_ESTADO, 2, 0x10, e); }
 // Triangulo naranja: 0x00701008 byte1 bits 4-5 (firmware 0xC923): 1 = parpadeo, 3 = fijo, 0 = apagado.
@@ -540,6 +574,7 @@ void VolvoDIM::powerSteeringService(int on) { setBit(T_ABS, 4, 0x20, on); }
 void VolvoDIM::remoteControlBattery(int on) { setBit(T_VEL, 1, 0x20, on); }
 void VolvoDIM::reducedGuard(int on)
 {
+  if (_m != DIM_P2_1999) return;
   _reducedGuard = on;
   if (!on) enviar8(ID_GUARD, 0, 0, 0, 0x02, 0, 0, 0, 0);
 }

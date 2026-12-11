@@ -229,3 +229,24 @@ La librería **solo puede sumar** distancia, a partir de la velocidad que le pas
 | 0x90F0 (tabla 0x1432) | Códigos de servicio del CEM (keepalive) |
 | 0x9E19 | Transporte del texto |
 | 0xC7C9 / 0x47A1 | Gong / zumbador |
+
+## 13. El DIM de 2001 (firmware del V70 2001, `DIM_P2_2001`)
+
+Sale del firmware `V70-2001-DIM.bin` (60 KB, **68HC12**, la imagen empieza en 0x1000, vector de reset 0xF200). Mismo formato de señales que el de 1999 (descriptores, contador rodante, bits de actualización); sobre todo cambian los IDs. **Sin probar en el banco**, salvo la alternancia del keepalive.
+
+| Qué | 1999 | 2001 |
+|---|---|---|
+| Keepalive (código 01) | 0x00613FFC, ID `00 03` | 0x00613FFC, ID `00 06` **alternando con `FF F9` en cada trama** (estado 0x0291; repetir el ID = fallo al instante, 0x69E1) |
+| Llave + velocidad | 0x00403FFC | 0x00513FFC (misma disposición; velocidad 11 bits b6-b7, b6 bits 4-5 = 2/3) |
+| RPM | 0x01301008 b6-b7 | 0x01601008 b6-b7 (13 bits, actualización b6 bit5) |
+| Temperatura motor | 0x01301008 b1 | **0x01213408 b4** (actualización b0 bit3, b2 bits 6-7 = 1/3, máx. 210; rutina 0x4DA4) |
+| Gasolina | 0x00C0000A b5 + b7 | **0x0101102A b6 + b7** (b4 = `0F` validez, actualización b2 bit3; rutina 0x3EA5) |
+| Estado ABS/STC, mensaje de fallo de frenos | 0x00203DF8 | 0x00313DF8 (bits de mensajes b6-b7 como en 1999; fallo de frenos = b7 bit0) |
+| Testigo ABS, reloj, combustible gastado | 0x01400048 | 0x01800048 |
+| Airbag | 0x0120200A | 0x0190000A |
+| Trama de testigos (brillo, intermitentes, aceite…) | 0x00701008 | 0x01213408 (aquí el b4 es la temperatura) |
+| Testigo de freno | 0x01301008 b4 bit7 (0 = encendido) | 0x01601008 b4 bit7 (0 = encendido) |
+| Pantalla de marchas | 0x00701008 | 0x01601008 b1 nibble bajo (rutina 0x5830, sin mapear aún) |
+| Texto | 0x00300008 | 0x00400008 es aquí un bloque de 8 bytes (protocolo sin mapear aún) |
+
+En esa unidad los mensajes están en sueco (tabla hacia 0x1D58, funciones de condición en 0xBB58). Tabla de tramas recibidas en 0x1A3F.
