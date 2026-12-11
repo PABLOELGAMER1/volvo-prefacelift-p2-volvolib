@@ -95,11 +95,17 @@ If you have **no real I2C LCD** connected, open `SHI2CLcd_PCF8574AT.h` (or the `
 
 ![Pick the zip libraries](images/install/12-select-zip-libraries.png)
 
-**4.3** **Tools → Board: Arduino/Genuino Uno**, and **Tools → Port**: your Arduino's COM port.
+**4.3** Choose your **cluster model**. Open the `SHCustomProtocol.h` tab and find `#define VOLVO_MODELO`. Read the **YZK P/No** on the white label on top of the DIM and set the matching model from the table in the README (*Supported clusters*):
+- `69294-150` → `#define VOLVO_MODELO DIM_P2_1999` (default)
+- `69294-570T` → `#define VOLVO_MODELO DIM_P2_2001` (not tested yet)
+
+![Select the cluster model](images/install/12b-select-cluster-model.png)
+
+**4.4** **Tools → Board: Arduino/Genuino Uno**, and **Tools → Port**: your Arduino's COM port.
 
 ![Board and port](images/install/13-board-and-port.png)
 
-**4.4** **Close SimHub completely** (also from the tray icon), then press **Upload** (→).
+**4.5** **Close SimHub completely** (also from the tray icon), then press **Upload** (→).
 
 ![Upload](images/install/14-upload.png)
 
