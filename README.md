@@ -1,6 +1,6 @@
 # Thanks so much to Jiwe for helping me
 
-# Volvo P2 DIM on the bench: CAN control for sim racing (YZK P/No 69294-150 and 69294-570T)
+# Volvo P2 DIM on the bench: CAN control for sim racing (YZK P/No 69294-150, 69294-570T and 69294-580T)
 
 *[Versión en español](README.es.md)*
 > **Made with AI.** The firmware reverse engineering, the code and this documentation were produced with an AI assistant (Claude, by Anthropic). The owner tested everything on the bench, step by step. Items not yet confirmed on the bench are marked as such in the docs.
@@ -26,8 +26,9 @@ The model is on the **white label on top of the DIM**: `YZK P/No 69294-xxx`. Onl
 |---|---|---|---|
 | **69294-150** | 9472449 | `VolvoDIM dim(10, 7)` (default, `DIM_P2_1999`) | **Tested** on the bench |
 | **69294-570T** | 9499668 | `VolvoDIM dim(10, 7, true, DIM_P2_2001)` | **Not tested** yet (from the firmware). Test sketch: `examples/prueba_2001` |
+| **69294-580T** | 9499671 | `VolvoDIM dim(10, 7, true, DIM_P2_580T)` | **Experimental, not tested** (from its firmware, keepalive config ID 0x0009). Test sketch: `examples/prueba_580t` |
 
-**Not supported yet** (prefacelift P2 numbers found online; some may be facelift or XC90 units): -160, -440T, -450T, -460, -580T, -590T, -600T, -610T, -620T, -630T, -640T, -650T, -660T, -670T, -680T, -690T, -700T, -710T, -720T, -730T, -740T, -750T, -760T.
+**Not supported yet** (prefacelift P2 numbers found online; some may be facelift or XC90 units): -160, -440T, -450T, -460, -590T, -600T, -610T, -620T, -630T, -640T, -650T, -660T, -670T, -680T, -690T, -700T, -710T, -720T, -730T, -740T, -750T, -760T.
 If you have one of these, a firmware dump or a bench test helps to add it.
 
 The full CAN reference is in **[docs/CAN_FRAMES.md](docs/CAN_FRAMES.md)**. **Installing? Follow the [step-by-step guide with pictures](docs/INSTALL.md).** If you are an AI or a developer taking over the project, start with **[docs/AI_HANDOVER.md](docs/AI_HANDOVER.md)**.

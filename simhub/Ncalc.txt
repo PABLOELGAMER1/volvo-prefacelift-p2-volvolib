@@ -62,4 +62,5 @@ isnull(readtextfile('C:\\SimHubTemp\\avisos.txt'), format(
 if(isnull(readtextfile('C:\\SimHubTemp\\km.txt'), '0') = '1', '1', '0') + ',' +
 format(isnull([DataCorePlugin.GameData.Fuel], 0) * 1000, '0') + ',' +
 isnull(readtextfile('C:\\SimHubTemp\\reset.txt'), '0') + ',' +
+if(isnull(readtextfile('C:\\SimHubTemp\\guardado.txt'), '0') = '1', '1', '0') + ',' +
 ''

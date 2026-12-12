@@ -30,7 +30,9 @@
 //   26 combustible en el deposito en mililitros (para el consumo del ordenador de a bordo)
 //   27 RESET del ordenador de a bordo: contador; cada vez que cambia hace un RESET largo
 //      (pone a cero la media que se este viendo: velocidad media o consumo medio)
-//   28 texto (hasta 32 caracteres, sin comas)
+//   28 guardado periodico: 1 = graba medias y parciales cada 60 s con la orden de diagnostico
+//      FF 86 (el DIM se reinicia ~1 s cada vez), 0 = solo al quitar la llave (por defecto)
+//   29 texto (hasta 32 caracteres, sin comas)
 //
 //  Cambiar de pantalla: pantalla_simhub.bat / pantalla_cuadro.bat escriben 1 o 0 en
 //  C:\SimHubTemp\pantalla.txt, que lee la formula (sin el archivo: texto de SimHub).
@@ -43,6 +45,7 @@
 //  Contacto: guardar_y_apagar.bat quita el contacto aunque el juego siga (C:\SimHubTemp\contacto.txt = 0)
 //  y avisa cuando el DIM ya ha guardado; contacto_juego.bat vuelve a usar el del juego.
 //  RESET: reset_media.bat (C:\SimHubTemp\reset.txt) pone a cero la media que se ve en pantalla.
+//  Guardado cada 60 s: guardado_on.bat / guardado_off.bat (C:\SimHubTemp\guardado.txt). Sin el archivo: no.
 //  Siguiente pantalla del ordenador de a bordo: siguiente_pantalla.bat suma 1 en
 //  C:\SimHubTemp\boton.txt.
 // ============================================================================
@@ -58,6 +61,7 @@
 // MODELO DE CUADRO: mira la etiqueta blanca de arriba del DIM (YZK P/No 69294-xxx)
 //   DIM_P2_1999 -> 69294-150  (probado)
 //   DIM_P2_2001 -> 69294-570T (sin probar)
+//   DIM_P2_580T -> 69294-580T (experimental, sin probar)
 #define VOLVO_MODELO DIM_P2_1999
 
 VolvoDIM VolvoDIM(10, 7, true, VOLVO_MODELO);   // CS del shield v1.2, rele en D7 (HIGH = encendido), modelo de cuadro
@@ -106,6 +110,7 @@ public:
     int odometro     = FlowSerialReadStringUntil(',').toInt();
     long ml          = FlowSerialReadStringUntil(',').toInt();
     int reset        = FlowSerialReadStringUntil(',').toInt();
+    int guardado     = FlowSerialReadStringUntil(',').toInt();
     String text      = FlowSerialReadStringUntil('\n');
 
     // contacto: se enciende al momento; se quita tras 1,5 s seguidos sin contacto. Al quitarlo la
@@ -123,6 +128,7 @@ public:
     VolvoDIM.setCoolantTemp(coolant);
     VolvoDIM.setSpeed(kmh);
     VolvoDIM.enableMilageTracking(odometro);
+    VolvoDIM.enableDiagSave(guardado == 1, 60000UL);   // solo hace algo con el DIM de 1999
     // consumo: lo que baja el deposito (si sube es que has repostado; saltos de mas de 1 l se ignoran)
     if (ultimoMl >= 0 && ml < ultimoMl && ultimoMl - ml < 1000 && rpm >= VOLVO_RPM_MOTOR_PARADO)
       VolvoDIM.addFuelUsed((ultimoMl - ml) / 1000.0);

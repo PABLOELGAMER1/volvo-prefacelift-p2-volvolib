@@ -203,7 +203,7 @@ Bits 1-5 = wheel position 0-31 (wraps), bit0 = direction (1 up, 0 down), bit6 = 
 ### Saving (important)
 Averages and trips live in RAM. When the key position (0x00403FFC b0 bits 0-2) goes from 6/7 (on) to less than 6, the DIM starts a countdown of 55 steps of about 2 s each (RAM 0x032A, routine 0x1BAB), then writes 56 bytes from RAM 0x0267 to its EEPROM (0x8D8E / 0x8E13). **If power is cut with the key on, or before the ~110 s countdown ends, the old values come back at the next power-up.** The library sends the key-off position and keeps the DIM powered for 130 s before cutting the relay.
 
-A diagnostic command (0x000FFFFE `FF 86 …`) forces the same save and then lets the watchdog reset the DIM. This project does not use it.
+A diagnostic command (0x000FFFFE `FF 86 00 00 00 00 00 00`) forces the same save and then stops in a loop (`bra *` at 0x4C19) so the watchdog resets the DIM: needles and display go off for about a second. The library can send it every 60 s with `enableDiagSave(true)` (off by default; SimHub field 28 / app switch "SAVING"). It wears the EEPROM: the firmware rotates the save over 5 blocks.
 
 ### Key position: 0x00403FFC b0 bits 0-2
 4 = position 0, 5 = I, 6 = II, 7 = start. Accepted only when b4 bits 5-6 = 1 or 3; update b0 bit3.
@@ -250,3 +250,37 @@ From the firmware `V70-2001-DIM.bin` (60 KB, **68HC12**, image starts at 0x1000,
 | Text | 0x00300008 | 0x00400008 is an 8-byte block here (protocol not mapped yet) |
 
 Messages are stored in Swedish on that unit (table around 0x1D58, condition functions at 0xBB58). RX frame table at 0x1A3F.
+
+## 14. The 69294-580T DIM (`DIM_P2_580T`, experimental)
+
+From a 580T firmware dump (HC12 DG128, paged flash, French texts). **Not bench-tested.**
+
+- **Receive:** the DIM only looks at **ID >> 21** (the top byte of the 29-bit ID) to tell frames apart, and its acceptance filter needs **ID bit 3 = 1**. Any lower bits work.
+- **Its own frames:** 0x00800009 (diagnostic answer), 0x01E01266 and 0x03A00002.
+
+- **Needles (from the firmware's signal reads, not from equivalences):**
+
+| Signal | Frame (ID >> 21) | Bytes | Update bit |
+|---|---|---|---|
+| Speed (11 bits) | 0x16 | b6 bits 0-2 + b7 | b6 bit3 |
+| RPM (13 bits) | **0x11** | b6 bits 0-4 + b7 | b3 bit3 |
+| Coolant | 0x11 | b4 (firmware caps at 210) | b0 bit3 |
+| Outside temperature (10 bits) | 0x13 | b4 bits 0-1 + b5 | b4 bit2 |
+| Clock (minutes, 11 bits) | 0x1E | b4 bits 0-2 + b5 | b4 bit3 |
+| Odometer counter | 0x03 | b5 | b4 bit0 |
+| Fuel-used counter | 0x1E | b1 | b6 bit3 |
+| Fuel level | **0x00** | b2 = level, valid when b6 bits 1-2 = 3 (full = 140 with tank variant 2 = 70 l; 160 / 144 for variants 1 / 3) | none |
+| Fuel level, 2nd sender (tank variant 4) | 0x00 | b1, valid when b5 bits 0-1 = 3 | b6 bit4 |
+- **Equivalences with the 2001 DIM** (matched by update bits; the library uses `(ID>>21 << 21) | (2001 ID & 0x1FFFFF)`):
+
+| ID >> 21 | Like (2001) | Library ID | Match |
+|---|---|---|---|
+| 0x16 | 0x00513FFC key + speed | 0x02D13FFC | 71 % |
+| 0x13 | 0x01601008 RPM, brake | 0x02601008 | 58 % |
+| 0x11 | 0x01213408 lamps + coolant | 0x02213408 | 67 % |
+| 0x1E | 0x01800048 ABS lamp, clock | 0x03C00048 | 100 % |
+| 0x1B | 0x0190000A airbag | 0x0370000A | 100 % |
+| 0x03 | 0x00313DF8 ABS/STC | 0x00713DF8 | weak |
+| 0x15 / 0x19 / 0x06 | 0x00C0200E / 0x0110300A / 0x01403028 | not sent | 100 / 100 / 57 % |
+
+- **Keepalive:** service frame with ID >> 21 = **0x1A** (library: 0x03413FFC), byte 0 = 01, bytes 6-7 = config ID, alternating with its complement (same state machine as 2001). Expected **config ID = 0x0009** (`00 09` / `FF F6`): RAM 0x20A9, copied at start-up from ROM 0x4BBD (start-up copy of 0x137 bytes from 0x4B14 to 0x2000). 1999 = 0x0003, 2001 = 0x0006. If it still switches off, `examples/prueba_580t` tries other values. Service code 02 = time/date, as in 2001.

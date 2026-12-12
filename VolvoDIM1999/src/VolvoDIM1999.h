@@ -20,7 +20,9 @@
 #include <SPI.h>
 #include "mcp2515_can.h"
 
-enum { DIM_P2_1999 = 0, DIM_P2_2001 = 1 };   // modelos de cuadro
+enum { DIM_P2_1999 = 0, DIM_P2_2001 = 1, DIM_P2_580T = 2 };   // modelos de cuadro
+// Por el YZK P/No de la etiqueta del DIM / by the YZK P/No on the DIM label
+enum { DIM_YZK_150 = DIM_P2_1999, DIM_YZK_570T = DIM_P2_2001, DIM_YZK_580T = DIM_P2_580T };
 
 class VolvoDIM
 {
@@ -31,6 +33,9 @@ class VolvoDIM
     // del ordenador de a bordo de momento)
     VolvoDIM(int SPI_CS_PIN, int relayPin = 0, bool releActivoAlto = true, byte modelo = DIM_P2_1999);
     byte modelo() { return _m; }
+    // ID de configuracion del keepalive (bytes 6-7 de la trama de servicio, codigo 01).
+    // 1999 = 0x0003, 2001 = 0x0006; 580T = 0x0009 (del firmware). Se puede cambiar en cualquier momento.
+    void setConfigId(unsigned int id);
 
     // --- arranque y bucle ---
     void init();                 // inicia el CAN, enciende el rele y despierta el cuadro
@@ -88,6 +93,10 @@ class VolvoDIM
     void setFuelCountsPerLiter(float c);     // calibracion (por defecto 1000)
     // cuentakilometros (total y parciales): suma segun la velocidad de setSpeed(). Nunca resta.
     void enableMilageTracking(int on);       // 1 = suma km, 0 = quieto
+    // Guardado periodico de medias y parciales con la orden de diagnostico 0x000FFFFE [FF 86] (solo DIM 1999).
+    // El DIM graba en su EEPROM y se REINICIA (watchdog): agujas y pantalla se apagan ~1 s cada vez.
+    // Desgasta la EEPROM (rota 5 bloques). Apagado por defecto; sin el, solo guarda al quitar la llave.
+    void enableDiagSave(bool on, unsigned long intervalMs = 60000UL);
     void setOdometerPulsesPerKm(float p);    // calibracion: pulsos del contador por km (por defecto 500, medido en el banco)
 
     // --- iluminacion ---
@@ -150,11 +159,12 @@ class VolvoDIM
     byte _f[7][8];               // las 7 tramas de estado
     byte _cnt;                   // contador rodante (byte0 bits 7-6)
     bool _cfgImpar;
-    byte _m; bool _sinTemp, _sinGasol; void esperarDatos();
+    byte _m; unsigned int _cfgId; bool _sinTemp, _sinGasol; void esperarDatos();
     bool _triFijo, _triParpadeo; void pintarTriangulo();
     bool _odoOn; float _odoPulsosKm; float _odoResto; int _kmh;
     byte _rueda; unsigned long _tReset, _tApagar, _msGuardar; float _litrosResto, _cuentasLitro;
     unsigned long _tKa, _tFon, _tTxt, _tCfg;
+    bool _diagSave; unsigned long _diagMs, _tDiag, _tReWake;
     byte _blinker;               // 0 nada, 1 izq, 2 dcha, 3 emergencia
     bool _blinkerFijo;
     char _texto[33];

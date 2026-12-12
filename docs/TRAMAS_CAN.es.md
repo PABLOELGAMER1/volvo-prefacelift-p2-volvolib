@@ -203,7 +203,7 @@ Contador de 8 bits que solo avanza (rutina 0xA27F); actualización b6 bit3. El D
 ### Guardado (importante)
 Las medias y los parciales están en RAM. Cuando la posición de llave (0x00403FFC b0 bits 0-2) pasa de 6/7 (contacto) a menos de 6, el DIM empieza una cuenta atrás de 55 pasos de ~2 s (RAM 0x032A, rutina 0x1BAB) y después graba 56 bytes desde la RAM 0x0267 en su EEPROM (0x8D8E / 0x8E13). **Si se corta la corriente con la llave puesta, o antes de que acaben los ~110 s, al encender vuelven los valores viejos.** La librería manda la llave quitada y deja el DIM alimentado 130 s antes de cortar el relé.
 
-Una orden de diagnóstico (0x000FFFFE `FF 86 …`) fuerza el mismo guardado y luego deja que el watchdog reinicie el DIM. Este proyecto no la usa.
+Una orden de diagnóstico (0x000FFFFE `FF 86 00 00 00 00 00 00`) fuerza el mismo guardado y luego se queda en un bucle (`bra *` en 0x4C19) para que el watchdog reinicie el DIM: agujas y pantalla se apagan alrededor de un segundo. La librería puede mandarla cada 60 s con `enableDiagSave(true)` (apagado por defecto; campo 28 de SimHub / interruptor "GUARDADO" de la app). Gasta la EEPROM: el firmware reparte el guardado entre 5 bloques.
 
 ### Posición de llave: 0x00403FFC b0 bits 0-2
 4 = posición 0, 5 = I, 6 = II, 7 = arranque. Solo se acepta si b4 bits 5-6 = 1 o 3; actualización b0 bit3.
@@ -250,3 +250,37 @@ Sale del firmware `V70-2001-DIM.bin` (60 KB, **68HC12**, la imagen empieza en 0x
 | Texto | 0x00300008 | 0x00400008 es aquí un bloque de 8 bytes (protocolo sin mapear aún) |
 
 En esa unidad los mensajes están en sueco (tabla hacia 0x1D58, funciones de condición en 0xBB58). Tabla de tramas recibidas en 0x1A3F.
+
+## 14. El DIM 69294-580T (`DIM_P2_580T`, experimental)
+
+Sale de un volcado del firmware de un 580T (HC12 DG128, flash por páginas, textos en francés). **Sin probar en el banco.**
+
+- **Recepción:** el DIM solo mira **ID >> 21** (el byte alto del ID de 29 bits) para distinguir las tramas, y su filtro de entrada exige el **bit 3 del ID a 1**. El resto de bits da igual.
+- **Sus propias tramas:** 0x00800009 (respuesta de diagnóstico), 0x01E01266 y 0x03A00002.
+
+- **Agujas (de las lecturas de señales del firmware, no por equivalencia):**
+
+| Señal | Trama (ID >> 21) | Bytes | Bit de actualización |
+|---|---|---|---|
+| Velocidad (11 bits) | 0x16 | b6 bits 0-2 + b7 | b6 bit3 |
+| RPM (13 bits) | **0x11** | b6 bits 0-4 + b7 | b3 bit3 |
+| Temp. motor | 0x11 | b4 (el firmware limita a 210) | b0 bit3 |
+| Temp. exterior (10 bits) | 0x13 | b4 bits 0-1 + b5 | b4 bit2 |
+| Reloj (minutos, 11 bits) | 0x1E | b4 bits 0-2 + b5 | b4 bit3 |
+| Contador del cuentakilómetros | 0x03 | b5 | b4 bit0 |
+| Contador de combustible gastado | 0x1E | b1 | b6 bit3 |
+| Nivel de gasolina | **0x00** | b2 = nivel, válido con b6 bits 1-2 = 3 (lleno = 140 con la variante de depósito 2 = 70 l; 160 / 144 con las variantes 1 / 3) | ninguno |
+| Nivel, 2º aforador (variante de depósito 4) | 0x00 | b1, válido con b5 bits 0-1 = 3 | b6 bit4 |
+- **Equivalencias con el DIM de 2001** (por los bits de actualización; la librería usa `(ID>>21 << 21) | (ID de 2001 & 0x1FFFFF)`):
+
+| ID >> 21 | Como (2001) | ID de la librería | Coincidencia |
+|---|---|---|---|
+| 0x16 | 0x00513FFC llave + velocidad | 0x02D13FFC | 71 % |
+| 0x13 | 0x01601008 RPM, freno | 0x02601008 | 58 % |
+| 0x11 | 0x01213408 testigos + temp. motor | 0x02213408 | 67 % |
+| 0x1E | 0x01800048 testigo ABS, reloj | 0x03C00048 | 100 % |
+| 0x1B | 0x0190000A airbag | 0x0370000A | 100 % |
+| 0x03 | 0x00313DF8 ABS/STC | 0x00713DF8 | dudosa |
+| 0x15 / 0x19 / 0x06 | 0x00C0200E / 0x0110300A / 0x01403028 | no se mandan | 100 / 100 / 57 % |
+
+- **Keepalive:** trama de servicio con ID >> 21 = **0x1A** (librería: 0x03413FFC), byte 0 = 01, bytes 6-7 = ID de configuración, alternando con su complemento (misma máquina de estados que el de 2001). **ID de configuración = 0x0009** (`00 09` / `FF F6`): RAM 0x20A9, copiada al arrancar desde la ROM 0x4BBD (copia de arranque de 0x137 bytes de 0x4B14 a 0x2000). 1999 = 0x0003, 2001 = 0x0006. Si aun así se apaga, `examples/prueba_580t` prueba otros valores. El código de servicio 02 es la hora/fecha, como en 2001.

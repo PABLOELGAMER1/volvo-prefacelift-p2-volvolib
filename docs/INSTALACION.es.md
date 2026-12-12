@@ -98,6 +98,7 @@ Si **no tienes una LCD I2C** de verdad conectada, abre `SHI2CLcd_PCF8574AT.h` (o
 **4.3** Elige el **modelo de cuadro**. Abre la pestaña `SHCustomProtocol.h` y busca `#define VOLVO_MODELO`. Mira el **YZK P/No** en la etiqueta blanca de arriba del DIM y pon el modelo que le corresponde según la tabla del README (*Cuadros compatibles*):
 - `69294-150` → `#define VOLVO_MODELO DIM_P2_1999` (por defecto)
 - `69294-570T` → `#define VOLVO_MODELO DIM_P2_2001` (sin probar todavía)
+- `69294-580T` → `#define VOLVO_MODELO DIM_P2_580T` (experimental, sin probar todavía)
 
 ![Elegir el modelo de cuadro](images/install/12b-select-cluster-model.png)
 

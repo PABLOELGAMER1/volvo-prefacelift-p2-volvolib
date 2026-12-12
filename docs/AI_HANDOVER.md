@@ -13,7 +13,7 @@ All signals were found by **disassembling the DIM firmware** (68HC08, capstone `
 - Communication in **Spain Spanish**. Code comments are in Spanish. Repository docs are in English and Spanish.
 - In guided bench diagnostics, give **one step per reply** and wait for the result.
 - **Never** implement odometer rollback or reduction. The odometer may only count up from speed, and only when enabled (`enableMilageTracking`).
-- **No diagnostic mode** (0x000FFFFE). That includes the "save and reset" command `FF 86`: it was found but deliberately not used.
+- **No diagnostic mode** (0x000FFFFE) by default. The only exception is the optional `enableDiagSave()` switch (off by default, 1999 DIM only): it sends `FF 86` every 60 s, which saves averages/trips and resets the DIM through its watchdog (checked in the emulator: the save routine 0x8D8E runs, then `bra *` at 0x4C19 and a watchdog reset; the library re-sends the wake frame 400 ms later). It wears the EEPROM (the firmware rotates 5 blocks). SimHub field 28, app switch "GUARDADO", `guardado_on/off.bat`.
 - **No chimes.** Never set 0x00403FFC b3 bits 0-1 = 0 together with its update bit (continuous gong).
 - The owner does not want to buy a CEM or other parts, or to desolder anything.
 - Verify claims against the firmware before stating them. The owner explicitly asks for that and will push back on guesses.
@@ -85,6 +85,9 @@ All signals were found by **disassembling the DIM firmware** (68HC08, capstone `
 
 ## 6b. Second cluster profile: DIM_P2_2001
 The 2001 P2 DIM (YZK 69294-570T, V70 firmware, 68HC12) was mapped by analogy with the 1999 one: same descriptor format, different IDs (see CAN_FRAMES.md §13). The library takes a 4th constructor argument `DIM_P2_2001`: per-model ID and "all OK" tables, keepalive config ID 0x0006 alternating with 0xFFF9 (a repeated ID makes it fault at once), coolant in 0x01213408 b4, fuel in 0x0101102A b6+b7. Gear display, text, trip-computer buttons and high beam are disabled for that model until mapped. Not bench-tested. Test sketch: `examples/prueba_2001`.
+
+## 6c. Third profile: DIM_P2_580T (experimental)
+Firmware of a 69294-580T (MC9S12/HC12 DG128, paged: pages 0/1/2 at 0x8000, fixed 0x4000 and 0xC000; French texts; EEPROM at 0x0800). Same family as a 69294-630T dump (S60 2002) that shares most code. See CAN_FRAMES.md §14. RX frames are told apart only by ID >> 21 (lookup table at 0x4790, records at 0x48E3, 14 bytes) and the acceptance filter needs ID bit 3 = 1. Signal layouts match the 2001 DIM by update bits, so the profile reuses the 2001 tables with IDs = (key << 21) | (2001 ID & 0x1FFFFF). Keepalive = service frame with key 0x1A, code 01 (switch at page 1 0xB787, handler 0xB7C0, state 0x2528); the expected config ID is RAM 0x20A9 = **0x0009**, initialised at start-up from ROM 0x4BBD (init struct at 0x4140 copies 0x137 bytes from 0x4B14 to 0x2000); `setConfigId()` overrides it and `examples/prueba_580t` can hunt other values. 16-bit signal descriptors were not located; speed/RPM/fuel assume the 2001 byte positions. Not bench-tested.
 
 ## 7. Ideas not done yet
 - A SimHub C# plugin, so the `C:\SimHubTemp` files are not needed.

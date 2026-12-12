@@ -98,6 +98,7 @@ If you have **no real I2C LCD** connected, open `SHI2CLcd_PCF8574AT.h` (or the `
 **4.3** Choose your **cluster model**. Open the `SHCustomProtocol.h` tab and find `#define VOLVO_MODELO`. Read the **YZK P/No** on the white label on top of the DIM and set the matching model from the table in the README (*Supported clusters*):
 - `69294-150` → `#define VOLVO_MODELO DIM_P2_1999` (default)
 - `69294-570T` → `#define VOLVO_MODELO DIM_P2_2001` (not tested yet)
+- `69294-580T` → `#define VOLVO_MODELO DIM_P2_580T` (experimental, not tested yet)
 
 ![Select the cluster model](images/install/12b-select-cluster-model.png)
 

@@ -7,6 +7,7 @@
 # Without a window, for Stream Deck, shortcuts or hotkeys (pythonw control_dim.pyw COMMAND):
 #   siguiente | reset | brillo+ | brillo- | brillo auto | brillo N (0-255)
 #   pantalla simhub | pantalla abordo | pantalla avisos | km on | km off | apagar | juego
+#   guardado on | guardado off   (guardar medias cada 60 s con diagnostico / save averages every 60 s)
 
 import json
 import os
@@ -39,6 +40,9 @@ T = {
         "brillo": "BRILLO", "auto": "Automático (el del juego)",
         "km": "CUENTAKILÓMETROS", "km_txt": "Sumar los km del juego",
         "km_ayuda": "Total y parciales. Solo suma, nunca resta.",
+        "cuadro": "MI CUADRO", "cuadro_ayuda": "Pon el mismo que en VOLVO_MODELO del sketch (SHCustomProtocol.h).",
+        "guardado": "GUARDADO", "guardado_txt": "Guardar medias y parciales cada 60 s",
+        "guardado_ayuda": "Usa la orden de diagnóstico FF 86: el cuadro se reinicia ~1 s cada vez y gasta su EEPROM. Apagado: guarda al quitar la llave (~2 min).",
         "contacto": "CONTACTO", "apagar": "Guardar y apagar", "juego": "Contacto del juego",
         "c_juego": "Contacto: el del juego", "c_quitado": "Contacto QUITADO a mano",
         "c_guardando": "Guardando… no apagues el PC ({s} s)", "c_listo": "Listo: ya puedes apagar el PC",
@@ -66,6 +70,9 @@ T = {
         "brillo": "BRIGHTNESS", "auto": "Automatic (from the game)",
         "km": "ODOMETER", "km_txt": "Add the km driven in the game",
         "km_ayuda": "Total and trips. It only counts up, never down.",
+        "cuadro": "MY CLUSTER", "cuadro_ayuda": "Pick the same one as VOLVO_MODELO in the sketch (SHCustomProtocol.h).",
+        "guardado": "SAVING", "guardado_txt": "Save averages and trips every 60 s",
+        "guardado_ayuda": "Uses the FF 86 diagnostic command: the cluster restarts for ~1 s each time and wears its EEPROM. Off: it saves at key-off (~2 min).",
         "contacto": "IGNITION", "apagar": "Save and power off", "juego": "Game ignition",
         "c_juego": "Ignition: from the game", "c_quitado": "Ignition turned OFF by hand",
         "c_guardando": "Saving… do not switch the PC off ({s} s)", "c_listo": "Done: you can switch the PC off",
@@ -222,6 +229,8 @@ class App(tk.Tk):
         # estado (sobrevive al cambio de idioma) / state (survives a language change)
         self.v_pant = tk.StringVar(value=leer("pantalla.txt", "1"))
         self.v_km = tk.BooleanVar(value=leer("km.txt", "0") == "1")
+        self.v_guardado = tk.BooleanVar(value=leer("guardado.txt", "0") == "1")
+        self.v_cuadro = tk.StringVar(value=self.cfg.get("cuadro", "1999"))   # 1999 | 2001 | 580t
         self.v_auto = tk.BooleanVar(value=not os.path.exists(ruta("brillo.txt")))
         try:
             b = int(leer("brillo.txt", "255"))
@@ -273,11 +282,14 @@ class App(tk.Tk):
         izq.grid(row=0, column=0, sticky="n", padx=(0, 10))
         der.grid(row=0, column=1, sticky="n")
 
+        self.tarjeta_cuadro(izq)
         self.tarjeta_pantalla(izq)
         self.tarjeta_brillo(izq)
         self.tarjeta_contacto(izq)
         self.tarjeta_ordenador(der)
         self.tarjeta_km(der)
+        if self.v_cuadro.get() == "1999":   # FF 86 solo existe en el DIM de 1999 / only on the 1999 DIM
+            self.tarjeta_guardado(der)
         self.tarjeta_temp(der)
         self.tarjeta_avisos(raiz)
 
@@ -365,6 +377,28 @@ class App(tk.Tk):
         self.etiqueta(fila, self.t("km_txt"), TEXTO, 10).pack(side="left", padx=8)
         self.etiqueta(f, self.t("km_ayuda")).pack(anchor="w", pady=(6, 0))
 
+    def tarjeta_cuadro(self, p):
+        f = self.tarjeta(p, self.t("cuadro"))
+        Segmentos(f, [("1999", "150 · 1999"), ("2001", "570T · 2001"), ("580t", "580T")],
+                  self.v_cuadro, self.cambia_cuadro).pack(fill="x")
+        self.etiqueta(f, self.t("cuadro_ayuda")).pack(anchor="w", pady=(6, 0))
+
+    def cambia_cuadro(self):
+        if self.v_cuadro.get() != "1999" and self.v_guardado.get():
+            self.v_guardado.set(False)
+            escribir("guardado.txt", 0)
+        self.guardar()
+        self.after_idle(self.construir)
+
+    def tarjeta_guardado(self, p):
+        f = self.tarjeta(p, self.t("guardado"))
+        fila = tk.Frame(f, bg=TARJ)
+        fila.pack(fill="x")
+        Interruptor(fila, self.v_guardado,
+                    lambda: escribir("guardado.txt", 1 if self.v_guardado.get() else 0)).pack(side="left")
+        self.etiqueta(fila, self.t("guardado_txt"), TEXTO, 10).pack(side="left", padx=8)
+        self.etiqueta(f, self.t("guardado_ayuda")).pack(anchor="w", pady=(6, 0))
+
     def tarjeta_contacto(self, p):
         f = self.tarjeta(p, self.t("contacto"))
         b = tk.Frame(f, bg=TARJ)
@@ -432,7 +466,8 @@ class App(tk.Tk):
         self.l_temp.pack(anchor="w", pady=(8, 0))
 
     def guardar(self):
-        self.cfg.update(lat=self.v_lat.get(), lon=self.v_lon.get(), temp_real=self.v_temp.get(), lang=self.lang)
+        self.cfg.update(lat=self.v_lat.get(), lon=self.v_lon.get(), temp_real=self.v_temp.get(), lang=self.lang,
+                        cuadro=self.v_cuadro.get())
         guardar_cfg(self.cfg)
 
     def cambia_temp(self):
@@ -559,6 +594,9 @@ class App(tk.Tk):
         km = leer("km.txt", "0") == "1"
         if km != self.v_km.get():
             self.v_km.set(km)
+        g = leer("guardado.txt", "0") == "1"
+        if g != self.v_guardado.get():
+            self.v_guardado.set(g)
         auto = not os.path.exists(ruta("brillo.txt"))
         if auto != self.v_auto.get():
             self.v_auto.set(auto)
@@ -603,6 +641,8 @@ def orden(args):
         escribir("pantalla.txt", {"simhub": 1, "abordo": 0, "trip": 0, "avisos": 2, "messages": 2}.get(arg, 1))
     elif cmd in ("km", "odometer"):
         escribir("km.txt", 1 if arg == "on" else 0)
+    elif cmd in ("guardado", "save"):
+        escribir("guardado.txt", 1 if arg == "on" else 0)
     elif cmd in ("apagar", "off"):
         escribir("contacto.txt", 0)
     elif cmd in ("juego", "game"):
