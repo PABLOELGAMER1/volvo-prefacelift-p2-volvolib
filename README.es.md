@@ -30,7 +30,7 @@ El modelo está en la **etiqueta blanca de arriba del DIM**: `YZK P/No 69294-xxx
 | **69294-570T** | 9499668 | `VolvoDIM dim(10, 7, true, DIM_P2_2001)` | **Sin probar** todavía (sacado del firmware). Sketch de prueba: `examples/prueba_2001` |
 | **69294-580T** | 9499671 | `VolvoDIM dim(10, 7, true, DIM_P2_580T)` | **Experimental, sin probar** (sacado de su firmware, ID de configuración del keepalive 0x0009). Sketch de prueba: `examples/prueba_580t` |
 
-**Aún no compatibles** (números de P2 prefacelift encontrados en internet; alguno puede ser facelift o de XC90): -160, -440T, -450T, -460, -590T, -600T, -610T, -620T, -630T, -640T, -650T, -660T, -670T, -680T, -690T, -700T, -710T, -720T, -730T, -740T, -750T, -760T.
+**Aún no compatibles, pero puedes probar** (números de P2 prefacelift encontrados en internet; alguno puede ser facelift o de XC90): -160, -440T, -450T, -460, -590T, -600T, -610T, -620T, -630T, -640T, -650T, -660T, -670T, -680T, -690T, -700T, -710T, -720T, -730T, -740T, -750T, -760T.
 Si tienes uno de estos, un volcado del firmware o una prueba en el banco ayuda a añadirlo.
 
 La referencia CAN completa está en **[docs/TRAMAS_CAN.es.md](docs/TRAMAS_CAN.es.md)**. **¿Vas a instalarlo? Sigue la [guía paso a paso con imágenes](docs/INSTALACION.es.md).** Si eres una IA o alguien que coge el proyecto, empieza por **[docs/AI_HANDOVER.md](docs/AI_HANDOVER.md)** (en inglés).
