@@ -142,8 +142,23 @@ SimHub trae su propio Arduino IDE 1.6.13 portable. Todo lo de abajo se hace con 
 
 Los `.bat` de `simhub/scripts/` hacen lo mismo uno a uno.
 
-### Stream Deck (o cualquier acceso directo / tecla)
-La app también acepta órdenes sin abrir la ventana, así que cualquier botón del Stream Deck puede manejar el DIM. Si la ventana está abierta, recoge el cambio en menos de 2 s.
+### Plugin de Stream Deck
+Haz doble clic en **[`simhub/streamdeck/VolvoDIM-P2.streamDeckPlugin`](simhub/streamdeck/)** y la app del Stream Deck lo instala. Las acciones salen en la lista bajo **DIM Volvo P2**. Necesita Stream Deck 6.5 o posterior en Windows y no necesita Python: escribe él mismo los archivos de `C:\SimHubTemp`.
+
+| Acción | Qué hace la tecla |
+|---|---|
+| Siguiente pantalla | siguiente pantalla del ordenador de a bordo |
+| Reset media | RESET largo (pone a cero la media que se ve) |
+| Brillo + / - / automático | brillo; la tecla enseña el % o AUTO |
+| Modo de pantalla | SimHub → ordenador de a bordo → avisos; la tecla enseña el actual |
+| Cuentakilómetros | sí/no; la tecla se enciende mientras suma |
+| Guardar cada 60 s | sí/no (solo DIM de 1999, mira el aviso de la app) |
+| Contacto | contacto del juego ↔ quitado a mano |
+
+Las teclas siguen los cambios hechos desde la app o los `.bat` en 1,5 s. El código del plugin está en `simhub/streamdeck/plugin/` (`npm install` y luego `npm run pack`).
+
+### Accesos directos / teclas
+La app también acepta órdenes sin abrir la ventana, así que cualquier acceso directo o tecla puede manejar el DIM. Si la ventana está abierta, recoge el cambio en 2 s.
 
 ```
 pythonw "C:\ruta\a\simhub\app\control_dim.pyw" siguiente
@@ -156,9 +171,10 @@ pythonw "C:\ruta\a\simhub\app\control_dim.pyw" siguiente
 | `brillo+` / `brillo-` / `brillo 128` / `brillo auto` | brillo |
 | `pantalla simhub` / `pantalla abordo` / `pantalla avisos` | modo de la pantalla del cuadro |
 | `km on` / `km off` | cuentakilómetros |
+| `guardado on` / `guardado off` | guardar cada 60 s (solo DIM de 1999) |
 | `apagar` / `juego` | quitar el contacto (guardar y apagar) / volver al contacto del juego |
 
-**Lo más fácil:** la carpeta [`simhub/streamdeck/`](simhub/streamdeck/) tiene un `.bat` por orden (`siguiente_pantalla.bat`, `reset_media.bat`, `brillo_mas.bat`…). En la app del Stream Deck, arrastra **Sistema → Abrir** a un botón y elige uno de esos archivos con el botón **…**. Cada `.bat` busca Python solo (`pyw`, `pythonw`, `py` o `python`). Puede verse un momento una ventana negra.
+Los `.bat` de `simhub/scripts/` lanzan estas mismas órdenes.
 
 ### Qué da cada juego
 - **BeamNG.drive:** no da el crucero ni las puertas (OutGauge no tiene esos datos). El contacto se saca del motor.

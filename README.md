@@ -140,8 +140,23 @@ SimHub comes with its own portable Arduino IDE 1.6.13. Everything below uses tha
 
 The `.bat` files in `simhub/scripts/` do the same things one by one.
 
-### Stream Deck (or any shortcut / hotkey)
-The app also takes commands without opening its window, so any Stream Deck key can drive the DIM. The window, if open, picks up the change within 2 s.
+### Stream Deck plugin
+Double-click **[`simhub/streamdeck/VolvoDIM-P2.streamDeckPlugin`](simhub/streamdeck/)** and the Stream Deck app installs it. The actions appear under **Volvo P2 DIM** in the action list (in Spanish if the Stream Deck app is in Spanish). It needs Stream Deck 6.5 or later on Windows, and it does not need Python: it writes the `C:\SimHubTemp` files itself.
+
+| Action | What the key does |
+|---|---|
+| Next screen | next trip-computer screen |
+| Reset average | long RESET (zeroes the average on screen) |
+| Brightness + / - / auto | brightness; the key shows the % or AUTO |
+| Display mode | SimHub → trip computer → messages; the key shows the current one |
+| Odometer | on/off; the key is lit while it counts |
+| Save every 60 s | on/off (1999 DIM only, see the warning in the app) |
+| Ignition | game ignition ↔ turned off by hand |
+
+The keys follow changes made from the app or the `.bat` files within 1.5 s. The plugin source is in `simhub/streamdeck/plugin/` (`npm install`, then `npm run pack`).
+
+### Shortcuts / hotkeys
+The app also takes commands without opening its window, so any shortcut or hotkey can drive the DIM. The window, if open, picks up the change within 2 s.
 
 ```
 pythonw "C:\path\to\simhub\app\control_dim.pyw" siguiente
@@ -154,9 +169,10 @@ pythonw "C:\path\to\simhub\app\control_dim.pyw" siguiente
 | `brillo+` / `brillo-` / `brillo 128` / `brillo auto` | brightness |
 | `pantalla simhub` / `pantalla abordo` / `pantalla avisos` | cluster display mode |
 | `km on` / `km off` | odometer counting |
+| `guardado on` / `guardado off` | save every 60 s (1999 DIM only) |
 | `apagar` / `juego` | ignition off (save and power off) / back to the game's ignition |
 
-**Easiest setup:** the folder [`simhub/streamdeck/`](simhub/streamdeck/) has one `.bat` per command (`siguiente_pantalla.bat`, `reset_media.bat`, `brillo_mas.bat`, …). In the Stream Deck app, drag **System → Open** onto a key and pick one of those files with the **…** button. Each `.bat` finds Python by itself (`pyw`, `pythonw`, `py` or `python`). A console window may flash for a moment.
+The `.bat` files in `simhub/scripts/` run these same commands.
 
 ### What each game provides
 - **BeamNG.drive:** no cruise state and no doors (OutGauge has no such fields). The ignition is derived from the engine.

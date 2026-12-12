@@ -1,0 +1,64 @@
+{
+	"Name": "DIM Volvo P2",
+	"Description": "Controla el cuadro de instrumentos (DIM) del Volvo P2 con SimHub + Arduino: pantallas, brillo, cuentakilómetros, guardado y contacto.",
+	"com.tinito.volvodim.siguiente": {
+		"Name": "Siguiente pantalla",
+		"Tooltip": "Siguiente pantalla del ordenador de a bordo"
+	},
+	"com.tinito.volvodim.reset": {
+		"Name": "Reset media",
+		"Tooltip": "Pone a cero la media que se ve (velocidad o consumo). Tarda 5-15 s"
+	},
+	"com.tinito.volvodim.brillo-mas": {
+		"Name": "Brillo +",
+		"Tooltip": "Más brillo en pantalla y luces"
+	},
+	"com.tinito.volvodim.brillo-menos": {
+		"Name": "Brillo -",
+		"Tooltip": "Menos brillo en pantalla y luces"
+	},
+	"com.tinito.volvodim.brillo-auto": {
+		"Name": "Brillo automático",
+		"Tooltip": "El brillo del juego"
+	},
+	"com.tinito.volvodim.pantalla": {
+		"Name": "Modo de pantalla",
+		"Tooltip": "SimHub → ordenador de a bordo → avisos"
+	},
+	"com.tinito.volvodim.km": {
+		"Name": "Cuentakilómetros",
+		"Tooltip": "Sumar los km del juego (solo suma, nunca resta)",
+		"States": [
+			{
+				"Name": "No suma"
+			},
+			{
+				"Name": "Suma"
+			}
+		]
+	},
+	"com.tinito.volvodim.guardado": {
+		"Name": "Guardar cada 60 s",
+		"Tooltip": "Solo DIM de 1999: guarda medias y parciales cada 60 s con la orden de diagnóstico FF 86 (el cuadro se reinicia ~1 s cada vez)",
+		"States": [
+			{
+				"Name": "No"
+			},
+			{
+				"Name": "Sí"
+			}
+		]
+	},
+	"com.tinito.volvodim.contacto": {
+		"Name": "Contacto",
+		"Tooltip": "Contacto del juego / quitar el contacto a mano (guarda al quitar la llave)",
+		"States": [
+			{
+				"Name": "Juego"
+			},
+			{
+				"Name": "Quitado"
+			}
+		]
+	}
+}

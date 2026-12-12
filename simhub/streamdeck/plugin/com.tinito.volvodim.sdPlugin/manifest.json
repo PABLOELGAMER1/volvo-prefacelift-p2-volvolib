@@ -1,0 +1,202 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "Volvo P2 DIM",
+	"Version": "1.1.0.0",
+	"Author": "Tinito",
+	"Actions": [
+		{
+			"Name": "Next screen",
+			"UUID": "com.tinito.volvodim.siguiente",
+			"Icon": "imgs/actions/siguiente",
+			"Tooltip": "Next trip computer screen on the DIM",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/siguiente_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			]
+		},
+		{
+			"Name": "Reset average",
+			"UUID": "com.tinito.volvodim.reset",
+			"Icon": "imgs/actions/reset",
+			"Tooltip": "Zeroes the average on screen (speed or consumption). Takes 5-15 s",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/reset_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			]
+		},
+		{
+			"Name": "Brightness +",
+			"UUID": "com.tinito.volvodim.brillo-mas",
+			"Icon": "imgs/actions/brillo_mas",
+			"Tooltip": "Brighter display and lights",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/brillo_mas_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			]
+		},
+		{
+			"Name": "Brightness -",
+			"UUID": "com.tinito.volvodim.brillo-menos",
+			"Icon": "imgs/actions/brillo_menos",
+			"Tooltip": "Dimmer display and lights",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/brillo_menos_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			]
+		},
+		{
+			"Name": "Brightness auto",
+			"UUID": "com.tinito.volvodim.brillo-auto",
+			"Icon": "imgs/actions/brillo_auto",
+			"Tooltip": "Brightness from the game",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/brillo_auto_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			]
+		},
+		{
+			"Name": "Display mode",
+			"UUID": "com.tinito.volvodim.pantalla",
+			"Icon": "imgs/actions/pantalla",
+			"Tooltip": "SimHub → trip computer → messages",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/pantalla_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			]
+		},
+		{
+			"Name": "Odometer",
+			"UUID": "com.tinito.volvodim.km",
+			"Icon": "imgs/actions/km",
+			"Tooltip": "Add the km driven in the game (only counts up)",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/km_off_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				},
+				{
+					"Image": "imgs/actions/km_on_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			],
+			"DisableAutomaticStates": true
+		},
+		{
+			"Name": "Save every 60 s",
+			"UUID": "com.tinito.volvodim.guardado",
+			"Icon": "imgs/actions/guardado",
+			"Tooltip": "1999 DIM only: saves averages and trips every 60 s with the FF 86 diagnostic command (the DIM restarts ~1 s each time)",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/guardado_off_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				},
+				{
+					"Image": "imgs/actions/guardado_on_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			],
+			"DisableAutomaticStates": true
+		},
+		{
+			"Name": "Ignition",
+			"UUID": "com.tinito.volvodim.contacto",
+			"Icon": "imgs/actions/contacto",
+			"Tooltip": "Game ignition / turn the ignition off by hand (saves at key-off)",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/contacto_juego_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				},
+				{
+					"Image": "imgs/actions/contacto_off_key",
+					"TitleAlignment": "bottom",
+					"FontSize": 11,
+					"ShowTitle": true
+				}
+			],
+			"DisableAutomaticStates": true
+		}
+	],
+	"Category": "Volvo P2 DIM",
+	"CategoryIcon": "imgs/plugin/categoria",
+	"CodePath": "bin/plugin.js",
+	"Description": "Controls the Volvo P2 instrument cluster (DIM) driven by SimHub + Arduino: screens, brightness, odometer, saving and ignition.",
+	"Icon": "imgs/plugin/icono",
+	"SDKVersion": 2,
+	"Software": {
+		"MinimumVersion": "6.5"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "20",
+		"Debug": "disabled"
+	},
+	"UUID": "com.tinito.volvodim"
+}

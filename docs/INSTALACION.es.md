@@ -131,7 +131,7 @@ Si falla con "verification error" o "Acceso denegado", SimHub o el monitor serie
 ## 6. Opcional
 
 - **App de control:** `simhub\app\control_dim.pyw` (Python 3), o ejecuta una vez `crear_exe.bat` para crear `control_dim.exe`.
-- **Stream Deck:** **Sistema → Abrir** → un `.bat` de `simhub\streamdeck`.
+- **Stream Deck:** doble clic en `simhub\streamdeck\VolvoDIM-P2.streamDeckPlugin` y arrastra las acciones de **DIM Volvo P2** a las teclas.
 - **Calibrar las agujas:** ejemplo `calibracion` de la librería.
 
 Qué hace cada parte: [README principal](../README.es.md).

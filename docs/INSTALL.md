@@ -131,7 +131,7 @@ If it fails with "verification error" or "access denied", SimHub or the serial m
 ## 6. Optional
 
 - **Control app:** `simhub\app\control_dim.pyw` (Python 3), or run `crear_exe.bat` once to build `control_dim.exe`.
-- **Stream Deck:** **System → Open** → a `.bat` from `simhub\streamdeck`.
+- **Stream Deck:** double-click `simhub\streamdeck\VolvoDIM-P2.streamDeckPlugin` and drag the **Volvo P2 DIM** actions onto keys.
 - **Needle calibration:** example `calibracion` of the library.
 
 See the [main README](../README.md) for what each part does.
