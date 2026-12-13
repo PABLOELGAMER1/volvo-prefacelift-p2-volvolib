@@ -244,12 +244,87 @@ Sale del firmware `V70-2001-DIM.bin` (60 KB, **68HC12**, la imagen empieza en 0x
 | Estado ABS/STC, mensaje de fallo de frenos | 0x00203DF8 | 0x00313DF8 (bits de mensajes b6-b7 como en 1999; fallo de frenos = b7 bit0) |
 | Testigo ABS, reloj, combustible gastado | 0x01400048 | 0x01800048 |
 | Airbag | 0x0120200A | 0x0190000A |
+| Testigo de airbag | (b7 bit7 es aquí el del cinturón) | 0x0190000A **b7 bit7** (probado en el banco en un 570T; `enableAirbag()`) |
+| Testigo del cinturón | 0x0120200A b7 bit7 | **sin localizar** (lo busca `examples/buscar_testigo_2001`) |
+| Testigo de batería | 0x01301008 b3 bit1 | mismo bit: en un 570T saca el aviso de "tensión baja" con el triángulo |
 | Trama de testigos (brillo, intermitentes, aceite…) | 0x00701008 | 0x01213408 (aquí el b4 es la temperatura) |
 | Testigo de freno | 0x01301008 b4 bit7 (0 = encendido) | 0x01601008 b4 bit7 (0 = encendido) |
-| Pantalla de marchas | 0x00701008 | 0x01601008 b1 nibble bajo (rutina 0x5830, sin mapear aún) |
-| Texto | 0x00300008 | 0x00400008 es aquí un bloque de 8 bytes (protocolo sin mapear aún) |
+| Pantalla de marchas | 0x00701008 | **0x01601008 b1** (rutina 0x5805, caracteres en 0xBAFC, **firmware, sin probar en el banco**). Se activa una vez con 0x00613FFC `10 00 00 00 00 00 00 02` (en este DIM se graba en la EEPROM 0x0CC1). Automático (0x01213408 b6 bit1 = 0): b1 bits 0-3 = 0 nada, 1 P, 2 R, 3 N, 4 D, 5 4, 6 3, 7 2, 8 1, 9 L, con 0x01601008 b2 bits 1-2 = 3; 0x01213408 b6 bit3 = W. Manual (b6 bit1 = 1): b1 bits 4-6 = 1-5. Actualización 0x01213408 b6 bits 2 y 4 |
+| Texto | 0x00300008 | **0x00400008**, el mismo transporte de 5 tramas (rutina 0x5E48, buffer RAM 0x0242; un carácter 00 lo termina; el tipo C0 del byte 0 es una trama de cursor, no mandarla). Ventana: 0x00C0200E b7 = 05 / 04 como en el de 1999. **Firmware, sin probar en el banco** |
+| Pila del mando | 0x00403FFC b1 bit5 | **0x00A1100A b2 bit2** (actualización b2 bit3) |
+| Protección reducida | 0x0050000A | **0x01403028 b3 bit2** (actualización b3 bit3): 1 reducida, 0 total, el aviso sale al cambiar |
+| Freno de mano | patilla 6 | patilla de entrada PORTB bit4; la librería fuerza su LED (0x0020) con el control de salidas por diagnosis |
+| Cinturón | 0x0120200A b7 bit7 (testigo) | **sin testigo**: 0x00313DF8 b4 bit6 (actualización b4 bit7) solo da el gong recordatorio del cinturón |
+| Botones del ordenador de a bordo | 0x00203DF8 b1 / b4 bit5 / b6 bit7 | **0x0110300A** (rutina 0x483A): b7 bits 1-5 posición de la ruedecilla + bit0 sentido (actualización b7 bit6), el mismo codificador que en el 1999; b4 bit5 READ (al soltar); b4 bit6 RESET: soltado tras 3-16 cuentas = corto, 50 cuentas = largo (pone a cero la media en las pantallas de velocidad media / consumo medio). **Firmware, sin probar en el banco** |
+| Luces largas | 0x00701008 b4 bit4 | **0x01213408 b2 bit2** (actualización b2 bit3): patilla PORTB1 del micro, la única salida de testigo fuera del chip de LED (las largas del 1999 tampoco van en la palabra de LED). **Firmware, sin probar en el banco** |
 
 En esa unidad los mensajes están en sueco (tabla hacia 0x1D58, funciones de condición en 0xBB58). Tabla de tramas recibidas en 0x1A3F.
+
+**Unidad de la temperatura exterior (°C / °F).** No va por CAN: es el parámetro 0x0A de la EEPROM del DIM (0x0CC8, que al arrancar se copia a la RAM 0x03F7 junto con 0x0CB0-0x0CD1 → 0x03DF). 1 = °F (rutina 0x5440: cuartos de grado × 9 / 20 + 32; símbolo en 0x5515), cualquier otro valor = °C; de fábrica 2 (ROM 0xBB3C). Se puede escribir por diagnosis, sin acceso de seguridad: `0x000FFFFE  CC 51 B8 0A 02` (Celsius) o `… 01` (Fahrenheit). Byte 0 = 0xC8 + bytes que siguen, 0x51 = DIM, B8 = escribir parámetro local (tabla 0xBD0B; los parámetros 09/0A/0B/10 no aceptan 0, máximo en ROM 0xBC75 = 2). El DIM contesta en **0x00800009** (byte 2 = F8 aceptado, 7F = rechazado). **Funciona en un 570T (probado en el banco).** Librería: `writeTempUnit(true)`, ejemplo `temp_celsius_2001`. Escríbelo una vez: cada petición es una escritura en la EEPROM.
+
+**Palabra de LED de los testigos (DIM 2001).** El DIM manda una palabra de 16 bits (RAM 0x0087-0x0088, byte de orden 0x82, el mismo chip de LED que el de 1999) a sus controladores de LED. Probado en el banco en un 570T forzando cada bit con el control de salidas por diagnosis `0x000FFFFE  CE 51 B0 09|0A 01 máscara valor` (09 = byte alto, 0A = byte bajo; `CC 51 B0 09|0A 00` devuelve el control; hay que repetirlo cada ~300 ms o el DIM recupera el control solo; solo RAM): 0x0004 presión de aceite, 0x0008 batería, 0x0020 freno de mano (en el firmware sigue la patilla PORTB bit4 del micro), 0x0040 reserva de combustible, 0x0080 fallo de frenos, 0x0100 intermitente del remolque, 0x0200 antiniebla trasero, 0x0400 ABS, 0x0800 tracción (TCS), 0x1000 servicio, 0x2000 SRS, 0x4000 triángulo rojo, 0x8000 triángulo naranja. 0x0001, 0x0002 y 0x0010 aún sin dato. **Entre los 16 LED no está el del cinturón.** La única otra salida de testigo es la patilla PORTB bit1 del micro, que la activa 0x01213408 b2 bit2 (actualización b2 bit3). Ejemplo: `mapa_leds_2001`.
+
+### Avisos de la pantalla del DIM 2001 (qué los provoca)
+
+Sacado del firmware del V70 2001 (textos en sueco en 0x23CA, 32 bytes cada uno; funciones de condición en la tabla 0xBB68, la función *i* es la del texto *i + 1* y devuelve 0 = mostrar). **Sin probar en el banco.** "act." es el bit de actualización del descriptor: sin él, el DIM no coge el valor nuevo.
+
+| Trama | Bits | Valor | Aviso (traducido del sueco) |
+|---|---|---|---|
+| 0x01213408 | b7 (act. b6 bit0) | bit0 | Conducir despacio, servicio urgente |
+| | | bit1 | Servicio de motor necesario |
+| | | bit2 | Emisiones, servicio necesario |
+| | | bit3 | Sistema del motor, revisar en el próximo servicio |
+| | | bit4 | Sistema del motor, servicio necesario |
+| | | bit5 | Rendimiento reducido |
+| | | bit6 | Tapón del depósito abierto / suelto |
+| | | bit7 | Sistema del motor, servicio urgente |
+| 0x01213408 | b1 bits 0-3 (sin act.) | 1 / 2 | Caja de cambios: servicio urgente / servicio necesario |
+| | | 3 | Selector de marchas, función reducida |
+| | | 4 | Caja de cambios, temperatura de aceite alta |
+| | | 5 | Cambiar aceite de la caja en el próximo servicio |
+| 0x01213408 | b2 bit4 (act. b2 bit5) | 1 | Sin presión de aceite: en marcha "detenerse inmediatamente", parado "parar el motor". Solo con más de 500 rpm y unos segundos después de dar contacto |
+| 0x01213408 | b4 (temperatura del motor, act. b0 bit3) | ≥ 189 (≥ 178 en la variante 2) | Temperatura del motor alta: en marcha "detenerse inmediatamente", parado "parar el motor" |
+| 0x01213408 | b1 bit7 (act. b0 bit1) | al cambiar | Bloqueo de guantera/maletero (valet) activado / desactivado |
+| 0x01601008 | b0 bits 0-2 (act. b0 bit3) | 1 / 2 | Fallo de lámpara: intermitente izquierdo / derecho |
+| | | 3 / 4 | Fallo de lámpara: luz de cruce / luz de posición |
+| | | 5 / 6 | Fallo de varias lámparas / antiniebla trasero |
+| | | 7 | Revisar luces de freno |
+| 0x01601008 | b3 bits 1-2 (act. b3 bit3) | 1 | Tensión de batería baja |
+| | | 2 | Carga demasiado alta, detenerse con seguridad |
+| | | 3 | Sistema eléctrico, servicio necesario |
+| 0x01601008 | b6 bit6 (act. b6 bit7) | 1 | Nivel de refrigerante bajo: en marcha "detenerse", parado "parar el motor" / "comprobar nivel" |
+| 0x01601008 | b2 bit6 (act. b2 bit7) | 1 | Precalentamiento diésel |
+| 0x01601008 | b3 bit7 (act. b2 bit0) | 1 | Rellenar líquido limpiaparabrisas |
+| 0x01601008 | b4 bit5 (act. b4 bit6) | 1 | Dirección asistida, servicio necesario |
+| 0x01601008 | trama ausente ~100 ciclos | — | Fallo de frenos, detenerse inmediatamente |
+| 0x00313DF8 | b7 (act. b6 bit3) | bit0 | Fallo de frenos, servicio urgente |
+| | | bit6 | ABS, servicio necesario |
+| | | bit7 | DSTC, servicio necesario |
+| | | bit4 al cambiar | DSTC activado (0) / desactivado (1) |
+| | | bit5 al cambiar | STC activado (0) / desactivado (1) |
+| 0x00313DF8 | b6 (act. b6 bit3) | bit0 | STC, servicio necesario |
+| | | bit1 | DSTC desactivado, velocidad reducida |
+| | | bit2 | STC desactivado, velocidad reducida |
+| 0x00313DF8 | b6 bit7 (act. b1 bit3) | al cambiar | Seguro para niños activado (1) / desactivado (0) |
+| 0x00513FFC | b5 (act. b5 bit6) | bit0 / bit1 | Puerta del conductor / del acompañante abierta |
+| | | bit2 / bit3 | Puerta trasera izquierda / derecha abierta |
+| | | bit4 | Maletero (sedán) o portón (familiar) abierto, según la configuración (RAM 0x03E0) |
+| 0x00513FFC | b2 bits 0-1 (sin act.) | 1-3 | "FACTORY MODE SERVICE REQUIRED" (con 2 además graba los parciales) |
+| 0x0190000A | b7 (act. b5 bit2) | bits 0-4 = 1 o 2 | SRS airbag, servicio urgente |
+| | | bit7 (bits 5-6 = 0) | "SRS AIRBAG", solo si la configuración no lleva testigo propio |
+| 0x0190000A | trama ausente ~100 ciclos | — | SRS airbag, servicio urgente |
+| 0x01403028 | b4 bits 5-7 (act. b3 bit7) | 1 | Inmovilizador, servicio necesario |
+| | | 2 | Inmovilizador eléctrico, ver manual |
+| | | 4 | Arranque bloqueado, intentar de nuevo |
+| 0x01403028 | b3 bit2 (act. b3 bit3) | al cambiar | Alarma: protección reducida (1) / total (0) |
+| 0x0071002C | b2 bits 0-1 (act. b2 bit2) | ≠ 0 / 0 | Alarma disparada, revisar el coche / Sistema de alarma, servicio necesario (depende de un estado interno) |
+| 0x00A1100A | b2 bit2 (act. b2 bit3) | 1 | Mando a distancia, cambiar la pila |
+| 0x00C0200E | b5 bits 3-4 (act. b5 bit5) | 1 / 2 / 3 | ON CALL: servicio necesario / fuera de servicio / caduca pronto (solo con esa configuración) |
+| 0x0101102A | b2 bit0 (act. b0 bit1) | 1 | Toma de 12 V trasera conectada (con esa configuración, al quitar el contacto) |
+| 0x01800048 | b6 bits 6-7 (sin act.) | 1 / 2 / 3 | Calefactor de combustible / eléctrico / ventilación en marcha o programado (según b4 bit4 y estados internos) |
+| 0x01800048 | b4 bits 5-6 (act. b4 bit7) | al cambiar | Calefactor parado: batería baja / combustible bajo |
+
+**Sin CAN:** "Fallo de frenos, servicio urgente" sale con la patilla del MCU PTB3 (RAM 0x0801 bit3), seguramente el sensor de nivel de líquido de frenos. "Régimen máximo, bajar revoluciones" sale por las rpm (más de 6800, o de 5200 en una variante, durante un rato). GNC/GLP y ON CALL dependen de la configuración. "Aviso de derrape" y "Sin presión de aceite, comprobar nivel" nunca se muestran en este firmware, y "Puertas abiertas" tampoco (lee el bit de actualización).
 
 ## 14. El DIM 69294-580T (`DIM_P2_580T`, experimental)
 

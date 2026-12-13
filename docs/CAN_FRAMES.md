@@ -244,12 +244,87 @@ From the firmware `V70-2001-DIM.bin` (60 KB, **68HC12**, image starts at 0x1000,
 | ABS/STC status, brake-failure message | 0x00203DF8 | 0x00313DF8 (message bits b6-b7 as in 1999; brake failure = b7 bit0) |
 | ABS lamp, clock, fuel-used counter | 0x01400048 | 0x01800048 |
 | Airbag | 0x0120200A | 0x0190000A |
+| Airbag lamp | (b7 bit7 is the seatbelt lamp here) | 0x0190000A **b7 bit7** (bench-tested on a 570T; `enableAirbag()`) |
+| Seatbelt lamp | 0x0120200A b7 bit7 | **not found yet** (`examples/buscar_testigo_2001` searches it) |
+| Battery lamp | 0x01301008 b3 bit1 | same bit: on a 570T it gives the "low voltage" message with the triangle |
 | Lamps frame (brightness, blinkers, oil…) | 0x00701008 | 0x01213408 (b4 is coolant here) |
 | Brake lamp | 0x01301008 b4 bit7 (0 = on) | 0x01601008 b4 bit7 (0 = on) |
-| Gear display | 0x00701008 | 0x01601008 b1 low nibble (routine 0x5830, not mapped yet) |
-| Text | 0x00300008 | 0x00400008 is an 8-byte block here (protocol not mapped yet) |
+| Gear display | 0x00701008 | **0x01601008 b1** (routine 0x5805, glyphs 0xBAFC, **firmware, not bench-tested**). Enable once with 0x00613FFC `10 00 00 00 00 00 00 02` (saved to EEPROM 0x0CC1 on this DIM). Automatic (0x01213408 b6 bit1 = 0): b1 bits 0-3 = 0 blank, 1 P, 2 R, 3 N, 4 D, 5 4, 6 3, 7 2, 8 1, 9 L, with 0x01601008 b2 bits 1-2 = 3; 0x01213408 b6 bit3 = W. Manual (b6 bit1 = 1): b1 bits 4-6 = 1-5. Update bits 0x01213408 b6 bits 2 and 4 |
+| Text | 0x00300008 | **0x00400008**, same 5-frame transport (routine 0x5E48, buffer RAM 0x0242; a 00 char ends it; byte-0 type C0 is a cursor frame, do not send). Window: 0x00C0200E b7 = 05 / 04 as on the 1999 DIM. **Firmware, not bench-tested** |
+| Remote control battery | 0x00403FFC b1 bit5 | **0x00A1100A b2 bit2** (update b2 bit3) |
+| Reduced guard | 0x0050000A | **0x01403028 b3 bit2** (update b3 bit3): 1 reduced, 0 full protection, shown on change |
+| Parking brake | pin 6 | input pin PORTB bit4; the library forces its LED (0x0020) with the diagnostic output control |
+| Seatbelt | 0x0120200A b7 bit7 (lamp) | **no lamp**: 0x00313DF8 b4 bit6 (update b4 bit7) only drives the seatbelt reminder chime |
+| Trip computer buttons | 0x00203DF8 b1 / b4 bit5 / b6 bit7 | **0x0110300A** (routine 0x483A): b7 bits 1-5 thumbwheel position + bit0 direction (update b7 bit6), same encoder as 1999; b4 bit5 READ (on release); b4 bit6 RESET: released after 3-16 counts = short, 50 counts = long (zeroes the average on the average-speed / average-consumption screens). **Firmware, not bench-tested** |
+| High beam | 0x00701008 b4 bit4 | **0x01213408 b2 bit2** (update b2 bit3): MCU pin PORTB1, the only lamp output outside the LED driver (the 1999 high beam is not in the LED word either). **Firmware, not bench-tested** |
 
 Messages are stored in Swedish on that unit (table around 0x1D58, condition functions at 0xBB58). RX frame table at 0x1A3F.
+
+**Outside temperature unit (°C / °F).** It is not a CAN signal: it is setting 0x0A in the DIM's EEPROM (0x0CC8, copied at start-up to RAM 0x03F7 together with 0x0CB0-0x0CD1 → 0x03DF). 1 = °F (routine 0x5440: quarter-degrees × 9 / 20 + 32; symbol at 0x5515), any other value = °C; factory default 2 (ROM 0xBB3C). It can be written by diagnosis, without security access: `0x000FFFFE  CC 51 B8 0A 02` (Celsius) or `… 01` (Fahrenheit). Byte 0 = 0xC8 + bytes that follow, 0x51 = DIM, B8 = write local parameter (table 0xBD0B; parameters 09/0A/0B/10 reject 0, maximum in ROM 0xBC75 = 2). The DIM answers on **0x00800009** (byte 2 = F8 accepted, 7F = rejected). **Works on a 570T (bench-tested).** Library: `writeTempUnit(true)`, example `temp_celsius_2001`. Write it once: every request is an EEPROM write.
+
+**Warning-lamp LED word (2001 DIM).** The DIM sends a 16-bit LED word (RAM 0x0087-0x0088, command byte 0x82, same LED driver as the 1999 DIM) to its LED drivers. Bench-tested on a 570T by forcing each bit with the diagnostic output control `0x000FFFFE  CE 51 B0 09|0A 01 mask value` (09 = high byte, 0A = low byte; `CC 51 B0 09|0A 00` gives control back; repeat every ~300 ms or the DIM takes control back by itself; RAM only): 0x0004 oil pressure, 0x0008 battery, 0x0020 parking brake (in the firmware it follows MCU pin PORTB bit4), 0x0040 low fuel, 0x0080 brake failure, 0x0100 trailer turn signal, 0x0200 rear fog, 0x0400 ABS, 0x0800 traction (TCS), 0x1000 service, 0x2000 SRS, 0x4000 red triangle, 0x8000 orange triangle. 0x0001, 0x0002 and 0x0010 not reported yet. **No seatbelt lamp among the 16 LEDs.** The only other lamp output is MCU pin PORTB bit1, switched by 0x01213408 b2 bit2 (update b2 bit3). Example: `mapa_leds_2001`.
+
+### Display messages of the 2001 DIM (what triggers them)
+
+From the V70 2001 firmware (Swedish texts at 0x23CA, 32 bytes each; condition functions in the table at 0xBB68, function *i* belongs to text *i + 1* and returns 0 = show). **Not bench-tested.** "upd." is the descriptor's update bit: without it the DIM ignores the new value.
+
+| Frame | Bits | Value | Message (translated from Swedish) |
+|---|---|---|---|
+| 0x01213408 | b7 (upd. b6 bit0) | bit0 | Drive slowly, service urgent |
+| | | bit1 | Engine service required |
+| | | bit2 | Emissions, service required |
+| | | bit3 | Engine system, check at next service |
+| | | bit4 | Engine system, service required |
+| | | bit5 | Reduced performance |
+| | | bit6 | Fuel cap open / loose |
+| | | bit7 | Engine system, service urgent |
+| 0x01213408 | b1 bits 0-3 (no upd.) | 1 / 2 | Transmission: service urgent / service required |
+| | | 3 | Gear selector, reduced function |
+| | | 4 | Transmission oil temperature high |
+| | | 5 | Change transmission oil at next service |
+| 0x01213408 | b2 bit4 (upd. b2 bit5) | 1 | No oil pressure: moving "stop immediately", stopped "stop engine". Only above 500 rpm and a few seconds after key-on |
+| 0x01213408 | b4 (engine temperature, upd. b0 bit3) | ≥ 189 (≥ 178 in variant 2) | High engine temperature: moving "stop immediately", stopped "stop engine" |
+| 0x01213408 | b1 bit7 (upd. b0 bit1) | on change | Valet lock on / off |
+| 0x01601008 | b0 bits 0-2 (upd. b0 bit3) | 1 / 2 | Bulb failure: left / right turn signal |
+| | | 3 / 4 | Bulb failure: low beam / position light |
+| | | 5 / 6 | Bulb failure: several bulbs / rear fog light |
+| | | 7 | Check brake lights |
+| 0x01601008 | b3 bits 1-2 (upd. b3 bit3) | 1 | Low battery voltage |
+| | | 2 | Charging too high, stop safely |
+| | | 3 | Electrical system, service required |
+| 0x01601008 | b6 bit6 (upd. b6 bit7) | 1 | Low coolant level: moving "stop", stopped "stop engine" / "check level" |
+| 0x01601008 | b2 bit6 (upd. b2 bit7) | 1 | Diesel preheating |
+| 0x01601008 | b3 bit7 (upd. b2 bit0) | 1 | Fill washer fluid |
+| 0x01601008 | b4 bit5 (upd. b4 bit6) | 1 | Power steering, service required |
+| 0x01601008 | frame missing ~100 cycles | — | Brake failure, stop immediately |
+| 0x00313DF8 | b7 (upd. b6 bit3) | bit0 | Brake failure, service urgent |
+| | | bit6 | ABS, service required |
+| | | bit7 | DSTC, service required |
+| | | bit4 on change | DSTC on (0) / off (1) |
+| | | bit5 on change | STC on (0) / off (1) |
+| 0x00313DF8 | b6 (upd. b6 bit3) | bit0 | STC, service required |
+| | | bit1 | DSTC off, reduced speed |
+| | | bit2 | STC off, reduced speed |
+| 0x00313DF8 | b6 bit7 (upd. b1 bit3) | on change | Child lock on (1) / off (0) |
+| 0x00513FFC | b5 (upd. b5 bit6) | bit0 / bit1 | Driver / passenger door open |
+| | | bit2 / bit3 | Left / right rear door open |
+| | | bit4 | Trunk (sedan) or tailgate (wagon) open, depending on configuration (RAM 0x03E0) |
+| 0x00513FFC | b2 bits 0-1 (no upd.) | 1-3 | "FACTORY MODE SERVICE REQUIRED" (2 also saves the trip data) |
+| 0x0190000A | b7 (upd. b5 bit2) | bits 0-4 = 1 or 2 | SRS airbag, service urgent |
+| | | bit7 (bits 5-6 = 0) | "SRS AIRBAG", only if the configuration has no separate lamp |
+| 0x0190000A | frame missing ~100 cycles | — | SRS airbag, service urgent |
+| 0x01403028 | b4 bits 5-7 (upd. b3 bit7) | 1 | Immobiliser, service required |
+| | | 2 | Electric immobiliser, see manual |
+| | | 4 | Start blocked, try again |
+| 0x01403028 | b3 bit2 (upd. b3 bit3) | on change | Alarm: reduced (1) / full (0) protection |
+| 0x0071002C | b2 bits 0-1 (upd. b2 bit2) | ≠ 0 / 0 | Alarm triggered, check car / Alarm system, service required (depends on an internal state) |
+| 0x00A1100A | b2 bit2 (upd. b2 bit3) | 1 | Remote control, replace battery |
+| 0x00C0200E | b5 bits 3-4 (upd. b5 bit5) | 1 / 2 / 3 | ON CALL: service required / out of order / expires soon (only with that configuration) |
+| 0x0101102A | b2 bit0 (upd. b0 bit1) | 1 | Rear 12 V socket in use (with that configuration, at key-off) |
+| 0x01800048 | b6 bits 6-7 (no upd.) | 1 / 2 / 3 | Fuel-fired / electric heater / ventilation on or timer set (depends on b4 bit4 and internal states) |
+| 0x01800048 | b4 bits 5-6 (upd. b4 bit7) | on change | Heater stopped: low battery / low fuel |
+
+**Not CAN:** "Brake failure, service urgent" comes from MCU pin PTB3 (RAM 0x0801 bit3), probably the brake-fluid level switch. "Max engine speed, lower rpm" comes from the rpm (above 6800, or 5200 in one variant, for a while). CNG/LPG and ON CALL depend on the configuration. "Skid warning" and "No oil pressure, check level" are never shown by this firmware, and neither is "Doors open" (it reads the update bit).
 
 ## 14. The 69294-580T DIM (`DIM_P2_580T`, experimental)
 

@@ -72,7 +72,7 @@ class VolvoDIM
     int  clockToDecimal(int hour, int minute, int PM);   // compatible con la original (12 h)
     void setOutdoorTemp(int gradosC);   // -40..+80
     double celsToFahr(double temp);
-    void setGearPosText(const char* gear);   // "P","R","N","D","W","1".."5", "" = nada
+    void setGearPosText(const char* gear);   // "P","R","N","D","W","1".."5", "" = nada; en 2001 tambien "L"
     void setGearPosText(char gear);
     void setGearPosInt(int gear);            // 0 = N, 1-5, -1 = R
     void setCustomText(const char* text);    // hasta 32 caracteres (2 lineas de 16)
@@ -97,6 +97,19 @@ class VolvoDIM
     // El DIM graba en su EEPROM y se REINICIA (watchdog): agujas y pantalla se apagan ~1 s cada vez.
     // Desgasta la EEPROM (rota 5 bloques). Apagado por defecto; sin el, solo guarda al quitar la llave.
     void enableDiagSave(bool on, unsigned long intervalMs = 60000UL);
+    // Unidad de la temperatura exterior en la pantalla (solo DIM 2001 / 570T). Escribe UNA vez la EEPROM del
+    // cuadro por diagnosis: 0x000FFFFE [CC 51 B8 0A 02/01]. No llamar en cada loop (desgasta la EEPROM).
+    // Devuelve false si el perfil no es DIM_P2_2001. La respuesta llega con diagReply().
+    bool writeTempUnit(bool celsius);
+    // Ultima respuesta de diagnosis del cuadro (ID 0x00800009). true si ha llegado una nueva; d = 8 bytes.
+    // Byte 2: 0xF8 = escritura aceptada; 0x7F = rechazada (byte 3 = servicio, byte 4 = codigo).
+    bool diagReply(byte d[8]);
+
+    // --- acceso en bruto (para buscar senales): t = 0-6 (airbag, ABS, ESP, llave, estado, gasolina, velocidad) ---
+    unsigned long frameId(byte t);
+    byte rawByte(byte t, byte b);
+    void rawBit(byte t, byte b, byte mask, bool on);
+    void sendRaw(unsigned long id, const byte d[8]);
     void setOdometerPulsesPerKm(float p);    // calibracion: pulsos del contador por km (por defecto 500, medido en el banco)
 
     // --- iluminacion ---
@@ -120,7 +133,8 @@ class VolvoDIM
     void enableOil(int enabled);
     void enableBattery(int enabled);
     void enableCruise(int enabled);
-    void enableSeatbelt(int enabled);
+    void enableSeatbelt(int enabled);        // 1999: 0x0120200A b7 bit7. 2001: aun sin localizar (no hace nada)
+    void enableAirbag(int enabled);          // 2001/580T: trama de airbag b7 bit7 (probado en el 570T)
     void enableRedTriangle(int enabled);
     void enableOrangeTriangle(int enabled);  // parpadeante
     void enableOrangeTriangleSolid(int enabled);  // fijo (sin mensaje)
@@ -144,7 +158,9 @@ class VolvoDIM
     void reducedEnginePerformanceRed(int on);
     void slowDownOrShiftUpOrange(int on);
     void reducedEnginePerformanceOrange(int on);
-    void enableParkingBrake(int enabled);    // va por cable (pin 6), no por CAN
+    void enableParkingBrake(int enabled);    // 1999: va por cable (pin 6). 2001: se fuerza su LED por diagnosis
+    // 2001: calefactor auxiliar. tipo 1 combustible, 2 electrico, 3 ventilacion; enMarcha -> aviso "<tipo> ON"
+    void setAuxHeater(byte tipo, bool enMarcha);
     void clearServiceMessage(int enabled);
     void enableDisableDingNoise(int on);
     void enableSerialErrorMessages();
@@ -165,6 +181,11 @@ class VolvoDIM
     byte _rueda; unsigned long _tReset, _tApagar, _msGuardar; float _litrosResto, _cuentasLitro;
     unsigned long _tKa, _tFon, _tTxt, _tCfg;
     bool _diagSave; unsigned long _diagMs, _tDiag, _tReWake;
+    bool _diagNueva; byte _diagResp[8]; void recibir();
+    byte _ex[3][8]; byte _exOn;                  // 2001: tramas extra (0x00A1100A mando, 0x01403028 alarma, 0x0110300A botones)
+    byte _ledMask, _ledVal; unsigned long _tLed; // 2001: LED forzados por diagnosis (byte bajo de la palabra)
+    bool _batLamp, _batMsg;
+    byte _marchaCfg; unsigned long _tMarchaCfg;   // 2001: veces que falta mandar 0x00613FFC 10 .. 02
     byte _blinker;               // 0 nada, 1 izq, 2 dcha, 3 emergencia
     bool _blinkerFijo;
     char _texto[33];
@@ -175,6 +196,7 @@ class VolvoDIM
     bool _ventanaPend;
     unsigned long _tTxtF;
     void pasoTexto(byte i);
+    void marcha2001(char g);
     void enviar(unsigned long id, const byte* d);
     void enviar8(unsigned long id, byte b0, byte b1, byte b2, byte b3, byte b4, byte b5, byte b6, byte b7);
     void cargarTramas();
